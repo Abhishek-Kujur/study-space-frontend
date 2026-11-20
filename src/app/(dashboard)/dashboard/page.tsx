@@ -1,0 +1,1135 @@
+'use client';
+
+import React, { useCallback, useEffect, useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { useAuth } from '@/context/AuthContext';
+import { DatePicker } from '@/components/ui/date-picker';
+import { Button } from '@/components/ui/button';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { api } from '@/lib/api';
+import { format, addDays } from 'date-fns';
+import {
+  Armchair,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Sparkles,
+  Loader2,
+  Layers,
+  X,
+  Wrench,
+  WalletCards,
+  Megaphone,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+
+interface Seat {
+  id: number;
+  seat_identifier: string;
+  is_operational: boolean;
+}
+
+interface PricingPlan {
+  id: number;
+  name: string;
+  duration_type: 'daily' | 'weekly' | 'monthly';
+  shift_type: 'full' | 'first_half' | 'second_half';
+  price: string | number;
+  is_active: boolean;
+  start_time: string | null;
+  end_time: string | null;
+}
+
+interface Subscription {
+  id: number;
+  start_date: string;
+  end_date: string;
+  shift: 'full' | 'first_half' | 'second_half';
+  payment_status: 'pending' | 'completed';
+  created_at: string;
+  seat_id: number;
+  seat_identifier: string;
+  pricing_plan_id: number;
+  plan_name: string;
+  duration_type: string;
+  shift_type: string;
+  price: string | number;
+}
+
+interface BookingFormValues {
+  pricingPlanId: number | null;
+  shift: 'full' | 'first_half' | 'second_half';
+  startDate: Date | undefined;
+  endDate: Date | undefined;
+  seatId: number | null;
+  useWalletCredit: boolean;
+}
+
+interface WalletTransaction {
+  id: number;
+  amount: number | string;
+  type: 'closure_credit' | 'booking_deduction' | 'refund_payout';
+  status: string;
+  description?: string;
+  created_at?: string;
+}
+
+interface Notice {
+  id: number;
+  title: string;
+  content: string;
+  target_user_id: number | null;
+  created_at: string;
+}
+
+interface LibraryClosure {
+  id: number;
+  closure_date: string;
+  reason: string;
+}
+
+interface MaintenanceFormValues {
+  issue_description: string;
+}
+
+const formatINR = (amount: number | string) =>
+  `₹${Number(amount).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+const localTodayKey = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
+const dateKey = (value: string) => value.includes('T') ? format(new Date(value), 'yyyy-MM-dd') : value.slice(0, 10);
+const shiftLabel = (value: Subscription['shift']) => ({ full: 'Full Day', first_half: 'First Half', second_half: 'Second Half' })[value];
+
+export default function StudentDashboard() {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
+
+  // Active bookings state
+  const [currentSubscriptions, setCurrentSubscriptions] = useState<Subscription[]>([]);
+  const currentSubscription = currentSubscriptions[0] ?? null;
+  const [upcomingBookings, setUpcomingBookings] = useState<Subscription[]>([]);
+  const [pastBookings, setPastBookings] = useState<Subscription[]>([]);
+  const [loadingBookings, setLoadingBookings] = useState(true);
+
+  const bookingForm = useForm<BookingFormValues>({
+    defaultValues: {
+      pricingPlanId: null,
+      shift: 'full',
+      startDate: undefined,
+      endDate: undefined,
+      seatId: null,
+      useWalletCredit: false,
+    },
+  });
+  const { control, handleSubmit, setValue, watch, formState: { isSubmitting } } = bookingForm;
+  const selectedPlanId = watch('pricingPlanId');
+  const shift = watch('shift');
+  const startDate = watch('startDate');
+  const endDate = watch('endDate');
+  const selectedSeatId = watch('seatId');
+  const useWalletCredit = watch('useWalletCredit');
+
+  // Pricing plans
+  const [plans, setPlans] = useState<PricingPlan[]>([]);
+  const [creditBalance, setCreditBalance] = useState(0);
+  const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[]>([]);
+  const [notices, setNotices] = useState<Notice[]>([]);
+  const [closures, setClosures] = useState<LibraryClosure[]>([]);
+  const [seatDirectory, setSeatDirectory] = useState<Seat[]>([]);
+  const [maintenanceOpen, setMaintenanceOpen] = useState(false);
+  const [seatChangeTarget, setSeatChangeTarget] = useState<Subscription | null>(null);
+  const [seatChangeOptions, setSeatChangeOptions] = useState<Seat[]>([]);
+  const [loadingSeatChangeOptions, setLoadingSeatChangeOptions] = useState(false);
+  const [changingSeat, setChangingSeat] = useState(false);
+  const maintenanceForm = useForm<MaintenanceFormValues>({ defaultValues: { issue_description: '' } });
+  const [todayStr, setTodayStr] = useState<string>('');
+
+  useEffect(() => {
+    const now = new Date();
+    setValue('startDate', now);
+    setValue('endDate', now);
+    setTodayStr(localTodayKey());
+  }, []);
+
+  // Seat Availability
+  const [availableSeats, setAvailableSeats] = useState<Seat[]>([]);
+  const [loadingSeats, setLoadingSeats] = useState(false);
+  const bookingSubmitting = isSubmitting;
+
+  // Redirect unauthenticated users and route staff away before student UI renders.
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace('/login');
+    } else if (user?.role === 'admin' || user?.role === 'manager') {
+      router.replace('/admin');
+    }
+  }, [user, authLoading, router]);
+
+  // Load user's bookings and pricing plans
+  const loadUserData = async () => {
+    try {
+      setLoadingBookings(true);
+      const [bookingsRes, plansRes] = await Promise.all([
+        api.get<{ count: number; bookings: Subscription[] }>('/bookings/my'),
+        api.get<{ plans: PricingPlan[] }>('/pricing-plans').catch(() => ({ plans: [] })),
+      ]);
+
+      const all = bookingsRes.bookings || [];
+      const today = localTodayKey();
+      const current = all
+        .filter((b) => b.payment_status === 'completed' && dateKey(b.start_date) <= today && dateKey(b.end_date) >= today)
+        .sort((a, b) => dateKey(a.start_date).localeCompare(dateKey(b.start_date)));
+      setCurrentSubscriptions(current);
+      setUpcomingBookings(all.filter((b) => dateKey(b.start_date) > today).sort((a, b) => dateKey(a.start_date).localeCompare(dateKey(b.start_date))));
+      setPastBookings(all.filter((b) => dateKey(b.end_date) < today).sort((a, b) => dateKey(b.start_date).localeCompare(dateKey(a.start_date))));
+
+      if (plansRes.plans?.length) {
+        setPlans(plansRes.plans);
+        // Default to first active plan (e.g. Daily Full)
+        if (!selectedPlanId) {
+          const defaultPlan = plansRes.plans.find((p) => p.shift_type === 'full') || plansRes.plans[0];
+          setValue('pricingPlanId', defaultPlan.id);
+          setValue('shift', defaultPlan.shift_type);
+        }
+      }
+
+      const [walletSummary, noticesResult, closuresResult, seatsResult] = await Promise.allSettled([
+        api.get<{ credit_balance: number | string; transactions?: WalletTransaction[] }>('/wallet/my'),
+        api.get<{ notices: Notice[] }>('/notices'),
+        api.get<{ closures: LibraryClosure[] }>('/closures'),
+        api.get<{ seats: Seat[] }>('/seats'),
+      ]);
+
+      if (walletSummary.status === 'fulfilled') {
+        setCreditBalance(Number(walletSummary.value.credit_balance || 0));
+        setWalletTransactions(walletSummary.value.transactions || []);
+      }
+      if (noticesResult.status === 'fulfilled') setNotices(noticesResult.value.notices || []);
+      if (closuresResult.status === 'fulfilled') {
+        setClosures(closuresResult.value.closures || []);
+      }
+      if (seatsResult.status === 'fulfilled') {
+        setSeatDirectory(seatsResult.value.seats || []);
+      }
+    } catch (error: any) {
+      console.error(
+        'Failed to load dashboard data:',
+        error.response?.data?.message || error.message
+      );
+    } finally {
+      setLoadingBookings(false);
+    }
+  };
+
+  useEffect(() => {
+    if (user?.role === 'student') {
+      loadUserData();
+    }
+  }, [user]);
+
+  // When a plan is chosen, adjust shift and recommended end date
+  const handlePlanChange = (planIdStr: string | null) => {
+    if (!planIdStr) return;
+    const id = parseInt(planIdStr, 10);
+    setValue('pricingPlanId', id);
+    const plan = plans.find((p) => p.id === id);
+    if (!plan) return;
+
+    setValue('shift', plan.shift_type);
+
+    if (startDate) {
+      if (plan.duration_type === 'daily') {
+        setValue('endDate', startDate);
+      } else if (plan.duration_type === 'weekly') {
+        setValue('endDate', addDays(startDate, 6));
+      } else if (plan.duration_type === 'monthly') {
+        setValue('endDate', addDays(startDate, 29));
+      }
+    }
+  };
+
+  // When start date changes, automatically adjust end date to match selected plan
+  const handleStartDateChange = (date: Date | undefined) => {
+    setValue('startDate', date);
+    if (!date) return;
+
+    const plan = plans.find((p) => p.id === selectedPlanId);
+    if (plan) {
+      if (plan.duration_type === 'daily') {
+        setValue('endDate', date);
+      } else if (plan.duration_type === 'weekly') {
+        setValue('endDate', addDays(date, 6));
+      } else if (plan.duration_type === 'monthly') {
+        setValue('endDate', addDays(date, 29));
+      }
+    } else {
+      if (!endDate || endDate < date) {
+        setValue('endDate', date);
+      }
+    }
+  };
+
+  // Fetch available seats whenever startDate, endDate, or shift changes
+  const refreshSeatAvailability = useCallback(async (
+    startValue: Date | undefined = startDate,
+    endValue: Date | undefined = endDate,
+    shiftValue: BookingFormValues['shift'] = shift
+  ) => {
+    if (!startValue || !endValue) return;
+    const startStr = format(startValue, 'yyyy-MM-dd');
+    const endStr = format(endValue, 'yyyy-MM-dd');
+    if (endStr < startStr) return;
+    setLoadingSeats(true);
+    try {
+      const data = await api.get<{ seats: Seat[] }>('/seats/availability', {
+        params: { start_date: startStr, end_date: endStr, shift: shiftValue },
+      });
+      setAvailableSeats(data.seats || []);
+    } catch (error: any) {
+      console.error('Failed to fetch seat availability:', error.response?.data?.message || error.message);
+    } finally {
+      setLoadingSeats(false);
+    }
+  }, [startDate, endDate, shift]);
+
+  useEffect(() => {
+    if (!startDate || !endDate) return;
+    setValue('seatId', null);
+    void refreshSeatAvailability();
+  }, [startDate, endDate, shift, refreshSeatAvailability, setValue]);
+
+  // All 20 cubicles (C1 through C20)
+  const allSeatIdentifiers = useMemo(() => {
+    return Array.from({ length: 20 }, (_, i) => `C${i + 1}`);
+  }, []);
+
+  const availableSeatMap = useMemo(() => {
+    const map = new Map<string, Seat>();
+    availableSeats.forEach((s) => map.set(s.seat_identifier, s));
+    return map;
+  }, [availableSeats]);
+
+  const selectedPlan = useMemo(() => {
+    return plans.find((p) => p.id === selectedPlanId);
+  }, [plans, selectedPlanId]);
+
+  const closedDateKeys = useMemo(
+    () => new Set(closures.map((closure) => String(closure.closure_date).slice(0, 10))),
+    [closures]
+  );
+  const seatDirectoryByName = useMemo(
+    () => new Map(seatDirectory.map((seat) => [seat.seat_identifier, seat])),
+    [seatDirectory]
+  );
+
+  // Submit Booking
+  const handleBookSeat = async (values: BookingFormValues) => {
+    if (!values.seatId || !values.pricingPlanId || !values.startDate || !values.endDate) return;
+
+    const startStr = format(values.startDate, 'yyyy-MM-dd');
+    const endStr = format(values.endDate, 'yyyy-MM-dd');
+
+    try {
+      await api.post('/bookings', {
+        seat_id: values.seatId,
+        pricing_plan_id: values.pricingPlanId,
+        start_date: startStr,
+        end_date: endStr,
+        shift: values.shift,
+        ...(values.useWalletCredit ? { use_wallet_credit: true } : {}),
+      });
+
+      toast.success('🎉 Booking confirmed! Your study space is reserved.');
+      setValue('seatId', null);
+      setValue('useWalletCredit', false);
+      await Promise.all([
+        loadUserData(),
+        refreshSeatAvailability(values.startDate, values.endDate, values.shift),
+      ]);
+    } catch (error: any) {
+      const msg = error.response?.data?.message || error.response?.data?.error || error.message || 'Booking failed due to a seat conflict.';
+      toast.error(msg);
+    }
+  };
+
+  const openSeatChange = async (subscription: Subscription) => {
+    setSeatChangeTarget(subscription);
+    setSeatChangeOptions([]);
+    setLoadingSeatChangeOptions(true);
+    try {
+      const today = localTodayKey();
+      const startDate = dateKey(subscription.start_date) > today ? dateKey(subscription.start_date) : today;
+      const endDate = dateKey(subscription.end_date);
+      if (endDate < startDate) throw new Error('This subscription has no remaining dates to change.');
+      const result = await api.get<{ seats: Seat[] }>('/seats/availability', {
+        params: { start_date: startDate, end_date: endDate, shift: subscription.shift },
+      });
+      setSeatChangeOptions(result.seats.filter((seat) => seat.id !== subscription.seat_id && seat.is_operational));
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || error.response?.data?.error || error.message || 'Could not load available cubicles.');
+    } finally {
+      setLoadingSeatChangeOptions(false);
+    }
+  };
+
+  const changeStudentSeat = async (newSeatId: number) => {
+    if (!seatChangeTarget) return;
+    setChangingSeat(true);
+    try {
+      await api.post(`/bookings/${seatChangeTarget.id}/change-seat`, { new_seat_id: newSeatId });
+      toast.success('Cubicle changed for the remaining subscription dates.');
+      setSeatChangeTarget(null);
+      await Promise.all([loadUserData(), refreshSeatAvailability()]);
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || error.response?.data?.error || 'Could not change cubicle.');
+    } finally {
+      setChangingSeat(false);
+    }
+  };
+
+  const handleRefundRequest = async () => {
+    if (creditBalance <= 0) return;
+    const amount = Number(creditBalance.toFixed(2));
+    if (!window.confirm(`Request a cash refund of ${formatINR(amount)}? This will move the credit into a pending payout.`)) return;
+    try {
+      await api.post('/wallet/redeem', { amount });
+      toast.success('Refund request submitted. Staff will process the payout.');
+      setValue('useWalletCredit', false);
+      const [balanceResult, payoutResult] = await Promise.all([
+        api.get<{ credit_balance: number | string }>('/wallet/balance'),
+        api.get<{ payouts: Array<Omit<WalletTransaction, 'type'> & { type?: WalletTransaction['type'] }> }>('/wallet/payouts'),
+      ]);
+      setCreditBalance(Number(balanceResult.credit_balance || 0));
+      setWalletTransactions(payoutResult.payouts.map((item) => ({ ...item, type: 'refund_payout' })));
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || error.response?.data?.error || 'Could not request a refund.');
+    }
+  };
+
+  const onSubmitMaintenance = async (values: MaintenanceFormValues) => {
+    if (!currentSubscription) return;
+    try {
+      await api.post('/maintenance', {
+        seat_id: currentSubscription.seat_id,
+        issue_description: values.issue_description.trim(),
+      });
+      toast.success('Cubicle issue reported to library staff.');
+      maintenanceForm.reset();
+      setMaintenanceOpen(false);
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || error.response?.data?.error || 'Could not submit the maintenance report.');
+    }
+  };
+
+  if (authLoading || !user || user.role === 'admin' || user.role === 'manager') {
+    return (
+      <div className="flex min-h-[50vh] flex-1 items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-1 flex-col bg-slate-50 dark:bg-slate-950">
+      <main className="container mx-auto w-full flex-1 px-4 py-8 max-w-7xl space-y-8">
+        {/* Welcome Banner */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b pb-6">
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              Student Workspace
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Reserve your dedicated study cubicle with quiet amenities and flexible shifts
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-500 font-medium">Logged in as:</span>
+            <Badge variant="outline" className="font-semibold text-indigo-600 bg-indigo-50 border-indigo-200">
+              {user?.name}
+            </Badge>
+          </div>
+        </div>
+
+        {/* Active Booking Card */}
+        {loadingBookings ? (
+          <div className="flex items-center justify-center p-8 bg-white dark:bg-slate-900 rounded-xl border">
+            <Loader2 className="h-6 w-6 animate-spin text-indigo-600 mr-2" />
+            <span className="text-sm text-slate-500">Checking your active reservations...</span>
+          </div>
+        ) : currentSubscriptions.length > 0 ? (
+          <div className="space-y-4">{currentSubscriptions.map((activeBooking) => (
+          <Card key={activeBooking.id} className="border-indigo-200 bg-gradient-to-br from-indigo-50/70 to-white dark:from-indigo-950/20 dark:to-slate-900 shadow-md">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-3 w-3 rounded-full bg-emerald-500 animate-pulse" />
+                  <CardTitle className="text-lg font-bold text-slate-900 dark:text-white">
+                    Current Active Subscription
+                  </CardTitle>
+                </div>
+                <Badge className="bg-emerald-600 text-white font-medium text-xs">
+                  Active & Confirmed
+                </Badge>
+              </div>
+              <CardDescription>
+                Your confirmed subscription for today.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl bg-white dark:bg-slate-800/80 border border-indigo-100 dark:border-indigo-900/50">
+                <div className="space-y-1">
+                  <span className="text-xs font-medium text-slate-500">Reserved Cubicle</span>
+                  <div className="flex items-center gap-2 text-xl font-bold text-indigo-700 dark:text-indigo-400">
+                    <Armchair className="h-5 w-5" />
+                    <span>{activeBooking.seat_identifier}</span>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <span className="text-xs font-medium text-slate-500">Shift</span>
+                  <div className="flex items-center gap-1.5 text-sm font-semibold capitalize text-slate-800 dark:text-slate-200">
+                    <Clock className="h-4 w-4 text-slate-400" />
+                    <span>{activeBooking.shift.replace('_', ' ')}</span>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <span className="text-xs font-medium text-slate-500">Duration</span>
+                  <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
+                    <CalendarDays className="h-4 w-4 text-slate-400" />
+                    <span>
+                      {format(new Date(activeBooking.start_date), 'MMM d')} –{' '}
+                      {format(new Date(activeBooking.end_date), 'MMM d, yyyy')}
+                    </span>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <span className="text-xs font-medium text-slate-500">Plan & Amount</span>
+                  <div className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                    {activeBooking.plan_name} (₹{activeBooking.price})
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+            <CardFooter>
+              <Button type="button" variant="outline" onClick={() => void openSeatChange(activeBooking)} className="gap-2">
+                <Armchair className="h-4 w-4" /> Change Seat
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setMaintenanceOpen(true)} className="gap-2">
+                <Wrench className="h-4 w-4" /> Report Cubicle Issue
+              </Button>
+            </CardFooter>
+          </Card>
+          ))}</div>
+        ) : (
+          <div className="flex items-center gap-3 p-4 rounded-xl border border-dashed border-slate-300 bg-white dark:bg-slate-900 dark:border-slate-800">
+            <Sparkles className="h-5 w-5 text-indigo-600 flex-shrink-0" />
+            <div className="text-sm text-slate-600 dark:text-slate-300">
+              <span className="font-semibold text-slate-900 dark:text-white">No active subscription.</span> Choose your dates, shift, and preferred cubicle below to book your study desk.
+            </div>
+          </div>
+        )}
+
+        {upcomingBookings.length > 0 && (
+          <section className="space-y-4" aria-labelledby="upcoming-subscriptions-title">
+            <div><h2 id="upcoming-subscriptions-title" className="text-xl font-bold">Upcoming Subscriptions</h2><p className="text-sm text-muted-foreground">Confirmed bookings sorted by start date.</p></div>
+            <div className="grid gap-4 lg:grid-cols-2">{upcomingBookings.map((booking) => {
+              const daysUntil = Math.max(0, Math.round((new Date(`${dateKey(booking.start_date)}T00:00:00`).getTime() - new Date(`${localTodayKey()}T00:00:00`).getTime()) / 86400000));
+              return <Card key={booking.id} className="border-sky-200 dark:border-sky-900">
+                <CardHeader className="pb-3"><div className="flex items-start justify-between gap-3"><div><CardTitle className="text-base">{booking.plan_name}</CardTitle><CardDescription>{booking.seat_identifier} · {shiftLabel(booking.shift)}</CardDescription></div><Badge variant="secondary">Starts in {daysUntil} {daysUntil === 1 ? 'day' : 'days'}</Badge></div></CardHeader>
+                <CardContent className="text-sm"><p>{format(new Date(booking.start_date), 'MMM d, yyyy')} – {format(new Date(booking.end_date), 'MMM d, yyyy')}</p></CardContent>
+                <CardFooter><Button type="button" variant="outline" onClick={() => void openSeatChange(booking)}>Change Seat</Button></CardFooter>
+              </Card>;
+            })}</div>
+          </section>
+        )}
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-lg"><WalletCards className="h-5 w-5 text-primary" />Wallet & refunds</CardTitle>
+              <CardDescription>Available credit and recent wallet activity.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/60 p-4">
+                <div>
+                  <p className="text-xs text-muted-foreground">Available credit</p>
+                  <p className="text-2xl font-bold text-foreground">{formatINR(creditBalance)}</p>
+                </div>
+                {creditBalance > 0 && (
+                  <Button type="button" variant="outline" onClick={handleRefundRequest}>
+                    Request Refund / Cash Out
+                  </Button>
+                )}
+              </div>
+              <div>
+                <h2 className="mb-2 text-sm font-semibold">Recent transactions</h2>
+                {walletTransactions.length ? (
+                  <ul className="space-y-2">
+                    {walletTransactions.slice(0, 5).map((transaction) => (
+                      <li key={transaction.id} className="flex items-start justify-between gap-3 border-b pb-2 text-xs last:border-0">
+                        <div>
+                          <p className="font-medium capitalize">{transaction.type.replace('_', ' ')}</p>
+                          <p className="text-muted-foreground">{transaction.description || transaction.status}</p>
+                        </div>
+                        <span className="shrink-0 font-semibold">{formatINR(transaction.amount)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-muted-foreground">No wallet transactions to show.</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-lg"><Megaphone className="h-5 w-5 text-primary" />Library Notices</CardTitle>
+              <CardDescription>General announcements and notices addressed to you.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {notices.length ? (
+                <ul className="space-y-3">
+                  {notices.map((notice) => (
+                    <li key={notice.id} className="rounded-lg border p-3">
+                      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="font-semibold">{notice.title}</h2>
+                        <Badge variant={notice.target_user_id === user.id ? 'default' : 'secondary'}>
+                          {notice.target_user_id === user.id ? 'Personal notice' : 'Library announcement'}
+                        </Badge>
+                      </div>
+                      <p className="whitespace-pre-wrap text-sm text-muted-foreground">{notice.content}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">There are no notices right now.</p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Seat Booking Interface */}
+        <Form {...bookingForm}>
+        <form onSubmit={handleSubmit(handleBookSeat)}>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Left Column: Filters & Plan Selection */}
+          <div className="space-y-6">
+            <Card className="shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Layers className="h-5 w-5 text-indigo-600" />
+                  <span>1. Choose Plan & Timing</span>
+                </CardTitle>
+                <CardDescription>
+                  Select your duration plan, time shift, and reservation dates
+                </CardDescription>
+              </CardHeader>
+
+              <CardContent className="space-y-5">
+                {/* Pricing Plan Selector */}
+                <FormField
+                  control={control}
+                  name="pricingPlanId"
+                  rules={{ required: 'Please select a pricing plan.' }}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                        Subscription Tier
+                      </FormLabel>
+                      <FormControl>
+                        <Select
+                          value={field.value ? String(field.value) : ''}
+                          onValueChange={(value) => {
+                            field.onChange(value ? Number(value) : null);
+                            handlePlanChange(value);
+                          }}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select a pricing plan" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {plans.map((p) => (
+                              <SelectItem key={p.id} value={String(p.id)}>
+                                {p.name} ({p.start_time || 'Hours unavailable'} – {p.end_time || 'Hours unavailable'}) — {formatINR(p.price)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Shift Selector */}
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                    Daily Time Shift
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      disabled={selectedPlan?.duration_type === 'daily'}
+                      onClick={() => setValue('shift', 'first_half')}
+                      className={`flex flex-col items-center justify-center p-2.5 rounded-lg border text-xs font-medium transition-all ${
+                        shift === 'first_half'
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-bold dark:bg-indigo-950/40 dark:text-indigo-300'
+                          : 'border-slate-200 hover:border-slate-300 text-slate-600 dark:border-slate-800'
+                      } ${selectedPlan?.duration_type === 'daily' ? 'opacity-40 cursor-not-allowed' : ''}`}
+                    >
+                      <span>1st Half</span>
+                      <span className="text-[10px] text-slate-400 mt-0.5">8am – 2pm</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={selectedPlan?.duration_type === 'daily'}
+                      onClick={() => setValue('shift', 'second_half')}
+                      className={`flex flex-col items-center justify-center p-2.5 rounded-lg border text-xs font-medium transition-all ${
+                        shift === 'second_half'
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-bold dark:bg-indigo-950/40 dark:text-indigo-300'
+                          : 'border-slate-200 hover:border-slate-300 text-slate-600 dark:border-slate-800'
+                      } ${selectedPlan?.duration_type === 'daily' ? 'opacity-40 cursor-not-allowed' : ''}`}
+                    >
+                      <span>2nd Half</span>
+                      <span className="text-[10px] text-slate-400 mt-0.5">2pm – 8pm</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setValue('shift', 'full')}
+                      className={`flex flex-col items-center justify-center p-2.5 rounded-lg border text-xs font-medium transition-all ${
+                        shift === 'full'
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-bold dark:bg-indigo-950/40 dark:text-indigo-300'
+                          : 'border-slate-200 hover:border-slate-300 text-slate-600 dark:border-slate-800'
+                      }`}
+                    >
+                      <span>Full Day</span>
+                      <span className="text-[10px] text-slate-400 mt-0.5">8am – 8pm</span>
+                    </button>
+                  </div>
+                  {selectedPlan?.duration_type === 'daily' && (
+                    <p className="text-[11px] text-slate-500">
+                      *Daily passes are Full Day only (180 INR).
+                    </p>
+                  )}
+                </div>
+
+                {/* Dates */}
+                <div className="grid grid-cols-2 gap-3">
+                  <FormField
+                    control={control}
+                    name="startDate"
+                    rules={{ required: 'Please select a start date.' }}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs font-medium text-slate-600 dark:text-slate-400">Start Date</FormLabel>
+                        <FormControl>
+                          <DatePicker
+                            date={field.value}
+                            setDate={(date) => {
+                              field.onChange(date);
+                              handleStartDateChange(date);
+                            }}
+                            disabled={(date) =>
+                              date < new Date(`${todayStr}T00:00:00`) ||
+                              closedDateKeys.has(format(date, 'yyyy-MM-dd'))
+                            }
+                            minDate={todayStr ? new Date(`${todayStr}T00:00:00`) : undefined}
+                            label="Start date"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={control}
+                    name="endDate"
+                    rules={{
+                      required: 'Please select an end date.',
+                      validate: (date) => !date || !startDate || date >= startDate || 'End date must be on or after the start date.',
+                    }}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs font-medium text-slate-600 dark:text-slate-400">End Date</FormLabel>
+                        <FormControl>
+                          <DatePicker
+                            date={field.value}
+                            setDate={field.onChange}
+                            minDate={startDate}
+                            disabled={(date) =>
+                              date < new Date(`${todayStr}T00:00:00`) ||
+                              closedDateKeys.has(format(date, 'yyyy-MM-dd'))
+                            }
+                            label="End date"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {closures.length > 0 && (
+                  <p className="text-xs text-amber-700 dark:text-amber-300">
+                    Closed dates are disabled in the date picker.
+                  </p>
+                )}
+
+                {creditBalance > 0 && (
+                  <FormField
+                    control={control}
+                    name="useWalletCredit"
+                    render={({ field }) => (
+                      <FormItem className="flex items-start gap-3 rounded-lg border p-3">
+                        <FormControl>
+                          <input
+                            type="checkbox"
+                            checked={field.value}
+                            onChange={(event) => field.onChange(event.target.checked)}
+                            className="mt-1 size-4 accent-primary"
+                          />
+                        </FormControl>
+                        <div>
+                          <FormLabel className="text-sm font-medium">Use Wallet Credit</FormLabel>
+                          <p className="text-xs text-muted-foreground">Apply up to {formatINR(creditBalance)} at checkout.</p>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                )}
+
+                {/* Pricing Summary */}
+                {selectedPlan && (
+                  <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-900 border space-y-1.5">
+                    <div className="flex items-center justify-between text-xs text-slate-500">
+                      <span>Selected Tier:</span>
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">
+                        {selectedPlan.name}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm font-bold text-slate-900 dark:text-white pt-1 border-t border-slate-200 dark:border-slate-800">
+                      <span>Total Subscription Fee:</span>
+                      <span className="text-indigo-600 text-base">{formatINR(selectedPlan.price)}</span>
+                    </div>
+                    {useWalletCredit && creditBalance > 0 && (
+                      <>
+                        <div className="flex items-center justify-between text-xs text-emerald-700 dark:text-emerald-300">
+                          <span>Wallet credit applied:</span>
+                          <span>−{formatINR(Math.min(Number(selectedPlan.price), creditBalance))}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-sm font-bold">
+                          <span>Payable:</span>
+                          <span>{formatINR(Math.max(0, Number(selectedPlan.price) - creditBalance))}</span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Booking Confirmation Box */}
+            <Card className="shadow-sm">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base font-semibold">Booking Summary</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <FormField
+                  control={control}
+                  name="seatId"
+                  rules={{ required: 'Please select an available cubicle.' }}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <div className="flex justify-between items-center py-1 border-b text-xs">
+                          <span className="text-slate-500">Selected Cubicle</span>
+                          <span className="font-bold text-indigo-600">
+                            {field.value
+                              ? availableSeats.find((s) => s.id === field.value)?.seat_identifier || 'Selected'
+                              : 'None selected'}
+                          </span>
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="flex justify-between items-center py-1 border-b text-xs">
+                  <span className="text-slate-500">Shift</span>
+                  <span className="font-medium capitalize">{shift.replace('_', ' ')}</span>
+                </div>
+                <div className="flex justify-between items-center py-1 border-b text-xs">
+                  <span className="text-slate-500">Reservation Dates</span>
+                  <span className="font-medium">
+                    {startDate ? format(startDate, 'MMM d') : '-'} to{' '}
+                    {endDate ? format(endDate, 'MMM d, yyyy') : '-'}
+                  </span>
+                </div>
+
+              </CardContent>
+              <CardFooter>
+                <Button
+                  type="submit"
+                  disabled={
+                    !selectedSeatId ||
+                    !selectedPlanId ||
+                    bookingSubmitting
+                  }
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold h-11"
+                >
+                  {bookingSubmitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Securing Cubicle...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="mr-2 h-4 w-4" />
+                      Confirm & Reserve Seat
+                    </>
+                  )}
+                </Button>
+              </CardFooter>
+            </Card>
+          </div>
+
+          {/* Right Column: Visual Seating Grid (20 cubicles) */}
+          <div className="lg:col-span-2 space-y-4">
+            <Card className="shadow-sm">
+              <CardHeader className="flex flex-row items-center justify-between pb-4">
+                <div>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Armchair className="h-5 w-5 text-indigo-600" />
+                    <span>2. Select an Available Cubicle</span>
+                  </CardTitle>
+                  <CardDescription>
+                    Real-time spatial floor map of our 20 dedicated study desks
+                  </CardDescription>
+                </div>
+
+                <div className="flex items-center gap-3 text-xs">
+                  <div className="flex items-center gap-1.5">
+                    <div className="h-3 w-3 rounded-full bg-emerald-500" />
+                    <span className="text-slate-600 dark:text-slate-300">Available</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="h-3 w-3 rounded-full bg-rose-400" />
+                    <span className="text-slate-600 dark:text-slate-300">Unavailable</span>
+                  </div>
+                  {seatDirectory.some((seat) => !seat.is_operational) && (
+                    <div className="flex items-center gap-1.5">
+                      <div className="h-3 w-3 rounded-full bg-amber-500" />
+                      <span className="text-slate-600 dark:text-slate-300">Offline</span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-1.5">
+                    <div className="h-3 w-3 rounded-full bg-indigo-600" />
+                    <span className="text-slate-600 dark:text-slate-300">Selected</span>
+                  </div>
+                </div>
+              </CardHeader>
+
+              <CardContent>
+                {/* Seating Layout Grid */}
+                <div className="rounded-2xl border bg-slate-100/70 p-6 dark:bg-slate-900/50">
+                  <div className="mb-4 text-center">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      Quiet Study Zone (Desk Cubicles C1 - C20)
+                    </span>
+                  </div>
+
+                  {loadingSeats ? (
+                    <div className="flex flex-col items-center justify-center py-16 gap-3">
+                      <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+                      <span className="text-sm text-slate-500">Checking seat availability for selected dates...</span>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">
+                      {allSeatIdentifiers.map((identifier) => {
+                        const seat = availableSeatMap.get(identifier);
+                        const directorySeat = seatDirectoryByName.get(identifier);
+                        const isNonOperational = directorySeat ? !directorySeat.is_operational : false;
+                        const isAvailable = Boolean(seat) && !isNonOperational;
+                        const isSelected = seat && selectedSeatId === seat.id;
+
+                        return (
+                          <button
+                            key={identifier}
+                            type="button"
+                            disabled={!isAvailable}
+                            onClick={() => {
+                              if (seat) setValue('seatId', seat.id, { shouldValidate: true });
+                            }}
+                            className={`relative flex flex-col items-center justify-center p-3.5 rounded-xl border transition-all ${
+                              isSelected
+                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-md scale-105 z-10'
+                                : isNonOperational
+                                ? 'bg-amber-50 border-amber-300 text-amber-800 cursor-not-allowed dark:bg-amber-950/30 dark:border-amber-900 dark:text-amber-300'
+                                : isAvailable
+                                ? 'bg-white hover:border-indigo-400 hover:shadow-sm text-slate-800 border-emerald-300 dark:bg-slate-800 dark:text-white dark:border-emerald-800'
+                                : 'bg-rose-50 border-rose-200 text-rose-500 cursor-not-allowed dark:bg-rose-950/20 dark:border-rose-900/70 dark:text-rose-300'
+                            }`}
+                          >
+                            <Armchair
+                              className={`h-6 w-6 mb-1 ${
+                                isSelected
+                                  ? 'text-white'
+                                  : isNonOperational
+                                  ? 'text-amber-600 dark:text-amber-400'
+                                  : isAvailable
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-rose-400 dark:text-rose-500'
+                              }`}
+                            />
+                            <span className="font-bold text-sm tracking-wide">{identifier}</span>
+                            <span className="text-[10px] mt-0.5 font-medium">
+                              {isSelected ? 'Chosen' : isNonOperational ? 'Offline' : isAvailable ? 'Free' : 'Booked'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+
+                  <div className="mt-6 flex items-center justify-between text-xs text-slate-500 pt-4 border-t border-slate-200 dark:border-slate-800">
+                    <span>
+                      Showing {availableSeats.length} of 20 cubicles available for{' '}
+                      <strong>{shift.replace('_', ' ')}</strong> shift
+                    </span>
+                    <span className="italic">Collision detection active</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Past Bookings Table */}
+            {pastBookings.length > 0 && (
+              <Card className="shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-base">Subscription History</CardTitle>
+                  <CardDescription>Previous bookings and expired subscriptions</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="border-b text-slate-500 font-medium">
+                        <tr>
+                          <th className="pb-2">Seat</th>
+                          <th className="pb-2">Plan</th>
+                          <th className="pb-2">Shift</th>
+                          <th className="pb-2">Dates</th>
+                          <th className="pb-2">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y text-slate-700 dark:text-slate-300">
+                        {pastBookings.map((b) => (
+                          <tr key={b.id}>
+                            <td className="py-2.5 font-semibold text-indigo-600">{b.seat_identifier}</td>
+                            <td className="py-2.5">{b.plan_name}</td>
+                            <td className="py-2.5 capitalize">{b.shift.replace('_', ' ')}</td>
+                            <td className="py-2.5">
+                              {format(new Date(b.start_date), 'MMM d')} – {format(new Date(b.end_date), 'MMM d, yy')}
+                            </td>
+                            <td className="py-2.5">
+                              <Badge variant="outline" className="text-[10px]">
+                                {b.payment_status}
+                              </Badge>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </div>
+        </form>
+        </Form>
+      </main>
+      {maintenanceOpen && currentSubscription && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setMaintenanceOpen(false);
+          }}
+        >
+          <section role="dialog" aria-modal="true" aria-labelledby="maintenance-title" className="w-full max-w-lg rounded-xl bg-background shadow-xl">
+            <div className="flex items-start justify-between gap-4 border-b p-5">
+              <div>
+                <h2 id="maintenance-title" className="text-lg font-semibold">Report a cubicle issue</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Staff will review the issue for {currentSubscription.seat_identifier}.</p>
+              </div>
+              <Button type="button" variant="ghost" size="icon" aria-label="Close report form" onClick={() => setMaintenanceOpen(false)}>
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <Form {...maintenanceForm}>
+              <form onSubmit={maintenanceForm.handleSubmit(onSubmitMaintenance)}>
+                <div className="p-5">
+                  <FormField
+                    control={maintenanceForm.control}
+                    name="issue_description"
+                    rules={{
+                      required: 'Describe the issue.',
+                      minLength: { value: 5, message: 'Please provide at least 5 characters.' },
+                    }}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Issue description</FormLabel>
+                        <FormControl>
+                          <textarea
+                            {...field}
+                            rows={5}
+                            placeholder="Tell us what needs attention…"
+                            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <div className="flex justify-end gap-2 border-t bg-muted/50 p-4">
+                  <Button type="button" variant="outline" onClick={() => setMaintenanceOpen(false)}>Cancel</Button>
+                  <Button type="submit" disabled={maintenanceForm.formState.isSubmitting}>
+                    {maintenanceForm.formState.isSubmitting ? 'Sending…' : 'Submit report'}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </section>
+        </div>
+      )}
+      {seatChangeTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setSeatChangeTarget(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="change-seat-title" className="max-h-[85vh] w-full max-w-lg overflow-auto rounded-xl border bg-background shadow-xl">
+            <div className="flex items-start justify-between gap-4 border-b p-5">
+              <div><h2 id="change-seat-title" className="text-lg font-semibold">Change cubicle</h2><p className="mt-1 text-sm text-muted-foreground">Choose an operational cubicle available for {dateKey(seatChangeTarget.start_date) > localTodayKey() ? dateKey(seatChangeTarget.start_date) : localTodayKey()} through {dateKey(seatChangeTarget.end_date)} ({shiftLabel(seatChangeTarget.shift)}).</p></div>
+              <Button type="button" variant="ghost" size="icon" aria-label="Close change cubicle dialog" onClick={() => setSeatChangeTarget(null)}><X className="h-4 w-4" /></Button>
+            </div>
+            <div className="space-y-3 p-5">
+              {loadingSeatChangeOptions ? <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Finding available cubicles…</div> : seatChangeOptions.length ? seatChangeOptions.map((seat) => <div key={seat.id} className="flex items-center justify-between gap-3 rounded-lg border p-3"><div><p className="font-semibold">{seat.seat_identifier}</p><p className="text-xs text-muted-foreground">Operational and conflict-free for the remaining dates</p></div><Button type="button" onClick={() => void changeStudentSeat(seat.id)} disabled={changingSeat}>{changingSeat ? 'Changing…' : 'Choose seat'}</Button></div>) : <p className="py-6 text-center text-sm text-muted-foreground">No other operational cubicles are available for this subscription.</p>}
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
