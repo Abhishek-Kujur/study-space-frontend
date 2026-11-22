@@ -12,7 +12,29 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 
-interface DatePickerProps {
+const dateFieldClassName =
+  'flex h-10 w-full items-center justify-start gap-2 whitespace-nowrap rounded-lg border border-input px-3 text-left text-sm font-normal';
+
+function DateFieldValue({ date, placeholder }: { date?: Date; placeholder: string }) {
+  return (
+    <>
+      <CalendarIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
+      <span className={cn(!date && 'text-muted-foreground')}>
+        {date ? format(date, 'MMM d, yyyy') : placeholder}
+      </span>
+    </>
+  );
+}
+
+export function ReadOnlyDate({ date, labelledBy }: { date?: Date; labelledBy: string }) {
+  return (
+    <output aria-labelledby={labelledBy} className={cn(dateFieldClassName, 'bg-muted/40')}>
+      <DateFieldValue date={date} placeholder="—" />
+    </output>
+  );
+}
+
+interface DatePickerProps extends Pick<React.ComponentProps<typeof Calendar>, 'modifiers' | 'modifiersClassNames' | 'footer'> {
   date: Date | undefined;
   setDate: (date: Date | undefined) => void;
   label?: string;
@@ -26,6 +48,9 @@ export function DatePicker({
   label = 'Pick a date',
   disabled,
   minDate,
+  modifiers,
+  modifiersClassNames,
+  footer,
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false);
 
@@ -34,20 +59,20 @@ export function DatePicker({
       <PopoverTrigger
         render={
           <Button
-            variant="outline"
-            className={cn(
-              'w-full justify-start text-left font-normal h-10',
-              !date && 'text-muted-foreground'
-            )}
+            type="button"
+            variant="ghost"
+            className={cn(dateFieldClassName, 'bg-background')}
           >
-            <CalendarIcon className="mr-2 h-4 w-4" />
-            {date ? format(date, 'PPP') : <span>{label}</span>}
+            <DateFieldValue date={date} placeholder={label} />
           </Button>
         }
       />
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar
           mode="single"
+          modifiers={modifiers}
+          modifiersClassNames={modifiersClassNames}
+          footer={footer}
           selected={date}
           onSelect={(selected) => {
             setDate(selected);

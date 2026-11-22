@@ -19,8 +19,8 @@ export default function ForgotPasswordPage() {
 
   const onSubmit = async ({ email }: ForgotPasswordValues) => {
     try {
-      await api.post('/auth/forgot-password', { email: email.trim().toLowerCase() });
-      toast.success('If that account exists, a reset link was generated. Check the backend console for the link.');
+      const { message } = await api.post<{ message: string }>('/auth/forgot-password', { email: email.trim().toLowerCase() });
+      toast.success(message);
     } catch (error: any) {
       toast.error(error.response?.data?.message || error.response?.data?.error || 'Could not request a password reset.');
     }
@@ -34,7 +34,7 @@ export default function ForgotPasswordPage() {
             <BookOpen className="h-5 w-5 text-primary" /> StudySpace.lib
           </Link>
           <CardTitle className="text-2xl">Forgot your password?</CardTitle>
-          <CardDescription>Enter the email on your account. In development, the reset link is printed in the backend console.</CardDescription>
+          <CardDescription>Enter your account email. If it matches an account, we’ll email you a reset link valid for 15 minutes.</CardDescription>
         </CardHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
