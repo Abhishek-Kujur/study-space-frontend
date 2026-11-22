@@ -44,7 +44,7 @@ function ResetPasswordForm() {
           <LockKeyhole className="h-5 w-5" />
         </div>
         <CardTitle className="text-2xl">Set a new password</CardTitle>
-        <CardDescription>Choose a password with at least 8 characters.</CardDescription>
+        <CardDescription>The reset link sent to your email is valid for 15 minutes. Choose a password with at least 8 characters.</CardDescription>
       </CardHeader>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
@@ -83,6 +83,9 @@ function ResetPasswordForm() {
               {form.formState.isSubmitting && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
               Update password
             </Button>
+            <Link href="/forgot-password" className="text-sm font-medium text-primary hover:underline">
+              Request a new reset link
+            </Link>
             <Link href="/login" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
               <ArrowLeft className="h-4 w-4" /> Back to sign in
             </Link>
