@@ -4,11 +4,11 @@
 Client-side web application (`study-space-frontend`) for a 20-cubicle (`C1`–`C20`) personal study library built with Next.js App Router and strict zero-bloat dependency boundaries.
 
 - **Framework & Language:** Next.js (App Router, TypeScript).
-- **Styling & UI Components:** Tailwind CSS v4 (`@tailwindcss/postcss`, `@plugin "tailwindcss-animate";`), Shadcn UI (Preset `b6a2WHJ20`), Geist & Geist Mono typography, `next-themes` (Light/Dark/System theme switching).
+- **Styling, Diagrams & UI Components:** Tailwind CSS v4 (`@tailwindcss/postcss`, `@plugin "tailwindcss-animate";`), Shadcn UI (Preset `b6a2WHJ20`), Geist & Geist Mono typography, `next-themes` (Light/Dark/System theme switching), and custom Light/Dark SVG diagrams (`Diagrams.tsx` & `SequenceDiagrams.tsx`).
 - **Forms, HTTP & Notifications:** `react-hook-form` (native validation rules only), `axios` (singleton `ApiClient` class with automatic `Bearer` token interceptor), `react-hot-toast`.
 - **Strict Dependency Constraints:**
   - **NO** Zod (`zod` or `@hookform/resolvers`).
-  - **NO** unrequested third-party state or validation libraries.
+  - **NO** unrequested third-party state, ORM, diagramming, or validation libraries.
   - Preserve `@plugin "tailwindcss-animate";` inside `src/app/globals.css`.
   - All API requests must route through the `ApiClient` singleton (`src/lib/api.ts`) using `process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'`.
 
@@ -36,8 +36,9 @@ Client-side web application (`study-space-frontend`) for a 20-cubicle (`C1`–`C
 ### A. Public Landing Page (`/`) & Built-In Documentation (`/docs`)
 - **Home Page (`src/app/page.tsx`):** Features study library overview, pricing plans, CTAs, and a prominent **"System Architecture & Documentation"** card linking directly to `/docs`.
 - **Documentation Portal (`src/app/docs/page.tsx`):**
-  - **User Guides (Default View):** Non-technical guides divided into **General & Account Access**, **Student Guide**, **Library Manager Guide**, and **Administrator Guide**.
-  - **Developer Docs:** Structured tabs covering **Overview & Build Strategy**, **Frontend Architecture**, **Backend & Database**, and **Security & RBAC**.
+  - Modular documentation architecture under `src/app/docs/` (`components/EngineeringDocRenderer.tsx`, `components/Diagrams.tsx`, `components/SequenceDiagrams.tsx`, `data/types.ts`, `data/brd.ts`, `data/trd.ts`, `data/hld.ts`, `data/lld.ts`, `data/promptsHistory.ts`).
+  - **User Guides (Default View):** Non-technical guides divided into **General & Account Access**, **Student Guide**, **Library Manager Guide**, and **Administrator Guide** (covering 15-minute email password recovery, separate Duration & Daily Time Shift controls, closure-skipping end dates, red closed calendar dates, and student self-collision / Daily Full-Day amber warning behavior).
+  - **Engineering Docs:** Keyboard-accessible 5-tab portal (**Business Requirements (BRD)**, **Technical Requirements (TRD)**, **High-Level Architecture (HLD)**, **Low-Level Architecture (LLD)**, and **Context & Prompts History**) with sticky **"On This Page"** section navigation and 10 custom Light/Dark SVG diagrams (`er-schema`, `app-auth-flow`, `booking-flow`, `closure-wallet-flow`, `cloud-topology`, `lock-order`, `seq-booking-lock`, `seq-seat-change`, `seq-closure-refund`, `seq-password-reset`).
 
 ### B. Authentication & Account Security
 - **Pages:** `/login`, `/register`, `/forgot-password`, `/reset-password` (wrapped in `<Suspense>` for `useSearchParams()` static build safety).
@@ -53,7 +54,7 @@ Client-side web application (`study-space-frontend`) for a 20-cubicle (`C1`–`C
 #### Student Booking Interface (`C1`–`C20`)
 1. **Duration & Daily Time Shift Selection:**
    - Choose **Duration** (`Daily`, `Weekly`, or `Monthly`), then choose a card under **Daily Time Shift** (`1st Half`, `2nd Half`, or `Full Day`).
-   - Each shift card dynamically displays the actual shift hours (`start_time` – `end_time`) and INR price returned by `GET /api/pricing-plans`.
+   - Each shift card dynamically displays the actual shift hours (`start_time` – `end_time`) and INR price returned by `GET /api/pricing-plans` (seeded defaults: Daily Full Day `₹180` `08:00 AM – 08:00 PM`; Weekly First Half `₹550` `08:00 AM – 02:00 PM`, Weekly Second Half `₹550` `02:00 PM – 10:00 PM`, Weekly Full Day `₹1,050` `08:00 AM – 08:00 PM`; Monthly First Half `₹1,800` `08:00 AM – 02:00 PM`, Monthly Second Half `₹1,800` `02:00 PM – 08:00 PM`, Monthly Full Day `₹3,500` `08:00 AM – 08:00 PM`).
    - The chosen duration and shift map directly to one active `pricing_plan_id`. Selecting **Daily** automatically selects **Full Day** and disables both half-day shift cards.
 2. **Start Date & Closure Indicators:**
    - Choose a **Start Date** via the calendar picker. Past dates and scheduled library closures (`GET /api/closures`) are disabled.

@@ -872,6 +872,7 @@ export default function AdminPage() {
 												/>
 											))}
 											<Button
+												type='submit'
 												className='self-end'
 												disabled={
 													managerForm.formState
@@ -974,7 +975,9 @@ export default function AdminPage() {
 										className='flex justify-between gap-3 rounded-md border p-3 text-sm'
 									>
 										<span className='font-medium'>
-											{dateLabel(item.closure_date + 'T00:00:00')}
+											{dateLabel(
+												item.closure_date + 'T00:00:00',
+											)}
 										</span>
 										<span className='text-right text-muted-foreground'>
 											{item.reason}
