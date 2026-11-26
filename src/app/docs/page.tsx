@@ -1,219 +1,737 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, Database, PanelsTopLeft, ShieldCheck, Workflow } from 'lucide-react';
+import {
+  ArrowLeft,
+  BookOpen,
+  Briefcase,
+  Cpu,
+  FileText,
+  History,
+  Layers,
+  ListTree,
+  ShieldCheck,
+  UserCheck,
+  Users,
+  Wrench,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table';
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { EngineeringDocRenderer } from './components/EngineeringDocRenderer';
+import { brdDoc } from './data/brd';
+import { trdDoc } from './data/trd';
+import { hldDoc } from './data/hld';
+import { lldDoc } from './data/lld';
+import { promptsHistoryDoc } from './data/promptsHistory';
+import type { DocTabId, EngineeringDoc } from './data/types';
 
-const tabs = [
-  { id: 'overview', label: 'Overview & history', icon: Workflow },
-  { id: 'frontend', label: 'Frontend', icon: PanelsTopLeft },
-  { id: 'backend', label: 'API & database', icon: Database },
-  { id: 'security', label: 'Security & RBAC', icon: ShieldCheck },
+type GuideSectionId = 'general' | 'student' | 'manager' | 'admin';
+
+const GUIDE_SECTIONS: Array<{
+  id: GuideSectionId;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: 'general', label: 'General & Account Access', icon: UserCheck },
+  { id: 'student', label: 'Student Guide', icon: BookOpen },
+  { id: 'manager', label: 'Library Manager Guide', icon: Wrench },
+  { id: 'admin', label: 'Administrator Guide', icon: ShieldCheck },
 ];
 
-const fileMap = [
-  ['Root', 'package.json', 'Monorepo dev/build orchestration with concurrently; backend and frontend are installed as separate packages.'],
-  ['Root', 'package-lock.json · .gitignore', 'Pinned root dependency graph and generated/dependency/environment ignore patterns.'],
-  ['Root', 'specs.md · specs1.md', 'Current architecture/RBAC source of truth and original v1 product brief, respectively.'],
-  ['Backend', 'src/index.ts · src/db.ts', 'Express app, CORS/body parsing/mounts/error handlers; mysql2/promise connection pool.'],
-  ['Backend', 'src/middleware/auth.ts · src/types/index.ts', 'JWT authentication, live user status checks, role middleware, and Express request/JWT types.'],
-  ['Backend', 'src/routes/*.ts', 'Route-to-controller mapping for auth, users, seats, pricing plans, bookings, closures, wallet, maintenance, and notices.'],
-  ['Backend', 'src/controllers/*.ts', 'Business validation, SQL reads/writes, booking/closure/wallet workflows, and response construction.'],
-  ['Backend', 'src/scripts/migrate.ts · seed.ts', 'Idempotent operational table/column migration and admin/C1–C20/pricing seed.'],
-  ['Backend', 'schema.sql · scripts/db-init.js', 'Original v1 five-table schema and a legacy schema application/initial admin-seed utility.'],
-  ['Backend config', 'package.json · package-lock.json · tsconfig.json', 'Backend scripts/dependency lock and strict TypeScript compilation to dist.'],
-  ['Backend', 'src/utils/dateHelpers.ts · tests/smoke.ts', 'UTC date validation/range expansion and HTTP+database integration smoke checks with cleanup.'],
-  ['Frontend', 'src/app/layout.tsx · globals.css', 'Root App Router shell, Geist font loading, global Tailwind v4/Shadcn theme and animation plugin.'],
-  ['Frontend', 'src/app/page.tsx · docs/page.tsx', 'Library landing/pricing/documentation entry and this built-in engineering guide.'],
-  ['Frontend', 'src/app/(auth)/*/page.tsx', 'Login, student registration, forgot-password, and token-based password reset journeys.'],
-  ['Frontend', 'src/app/(dashboard)/dashboard/page.tsx · admin/page.tsx', 'Student bookings/wallet workspace and staff/admin operations portal.'],
-  ['Frontend', 'src/context/AuthContext.tsx · src/lib/api.ts', 'Client auth/session state and singleton Axios ApiClient with request token interceptor.'],
-  ['Frontend', 'src/components/Providers.tsx · Navbar.tsx · Footer.tsx', 'Theme/auth/toast providers and persistent role-aware app shell.'],
-  ['Frontend', 'src/components/ui/*.tsx · src/lib/utils.ts', 'Shadcn badge, button, calendar/date picker, card, form, input, label, popover, select, table, and class helper.'],
-  ['Frontend config', 'components.json · next.config.ts · postcss.config.mjs · tsconfig.json', 'Shadcn base-luma/mauve/Lucide aliases, local API rewrite, Tailwind v4 PostCSS plugin, strict path aliases.'],
-  ['Frontend config', 'package-lock.json · README.md · AGENTS.md', 'Locked frontend dependencies, scaffold notes, and repository-local Next.js agent guidance.'],
-];
+const ENGINEERING_DOCS: Record<DocTabId, EngineeringDoc> = {
+  brd: brdDoc,
+  trd: trdDoc,
+  hld: hldDoc,
+  lld: lldDoc,
+  prompts: promptsHistoryDoc,
+};
 
-const schema = [
-  ['users', 'v1 + migration', 'id INT UNSIGNED PK AI; name VARCHAR(100); email VARCHAR(255) UNIQUE; password_hash VARCHAR(255); role ENUM(admin,manager,student) DEFAULT student; status ENUM(active,inactive,blacklisted) DEFAULT inactive; created_at TIMESTAMP; updated_at TIMESTAMP; credit_balance DECIMAL(10,2) DEFAULT 0; deleted_at DATETIME NULL.', 'Indexes: uq_users_email, idx_users_role, idx_users_status. No FK.'],
-  ['seats', 'v1', 'id INT UNSIGNED PK AI; seat_identifier VARCHAR(10) UNIQUE; is_operational BOOLEAN DEFAULT TRUE; created_at, updated_at TIMESTAMP.', 'uq_seats_identifier. Referenced by subscriptions, allocations, maintenance. Seeded as C1–C20.'],
-  ['pricing_plans', 'v1 + migration', 'id INT UNSIGNED PK AI; name VARCHAR(100); duration_type ENUM(daily,weekly,monthly); shift_type ENUM(full,first_half,second_half); price DECIMAL(10,2); is_active BOOLEAN DEFAULT TRUE; created_at, updated_at TIMESTAMP; start_time/end_time VARCHAR(20) NULL.', 'uq_plan_duration_shift(duration_type,shift_type), idx_pricing_plans_active. Daily/full-only combination is app-level, not a CHECK.'],
-  ['subscriptions', 'v1 + migration', 'id INT UNSIGNED PK AI; user_id, seat_id, pricing_plan_id INT UNSIGNED; start_date/end_date DATE; shift ENUM(full,first_half,second_half); payment_status ENUM(pending,completed) DEFAULT pending; created_at, updated_at TIMESTAMP; amount_paid DECIMAL(10,2) DEFAULT 0.', 'Indexes: user, seat, pricing plan, (start_date,end_date), payment_status. FKs to users/seats/plans RESTRICT delete, CASCADE update.'],
-  ['seat_allocations', 'v1', 'id INT UNSIGNED PK AI; seat_id, subscription_id INT UNSIGNED; allocation_date DATE; shift ENUM(full,first_half,second_half); created_at TIMESTAMP.', 'uq_seat_date_shift(seat_id,allocation_date,shift); indexes subscription/date. Seat FK RESTRICT delete; subscription FK CASCADE delete; both CASCADE update.'],
-  ['password_resets', 'v2 migration', 'id INT UNSIGNED PK AI; user_id INT UNSIGNED; token VARCHAR(255) UNIQUE; expires_at DATETIME; created_at TIMESTAMP.', 'User FK ON DELETE CASCADE. Token is a 64-character random hex value, stored as issued.'],
-  ['library_closures', 'v2 migration', 'id INT UNSIGNED PK AI; closure_date DATE UNIQUE; reason VARCHAR(255); created_by INT UNSIGNED; created_at TIMESTAMP.', 'created_by references users ON DELETE RESTRICT. One row per date.'],
-  ['wallet_transactions', 'v2 migration', 'id INT UNSIGNED PK AI; user_id INT UNSIGNED; amount DECIMAL(10,2); type ENUM(closure_credit,booking_deduction,refund_payout); status ENUM(completed,pending_payout,rejected); description VARCHAR(255); created_at TIMESTAMP.', 'user FK ON DELETE RESTRICT. Migration defines no updated_at column or secondary index.'],
-  ['notices', 'v2 migration', 'id INT UNSIGNED PK AI; title VARCHAR(150); content TEXT; target_user_id INT UNSIGNED NULL; created_by INT UNSIGNED; created_at TIMESTAMP.', 'target user FK ON DELETE CASCADE; author FK ON DELETE RESTRICT. NULL target is global broadcast.'],
-  ['maintenance_requests', 'v2 migration', 'id INT UNSIGNED PK AI; seat_id, user_id INT UNSIGNED; issue_description TEXT; status ENUM(open,resolved) DEFAULT open; created_at TIMESTAMP.', 'Seat/user FKs ON DELETE RESTRICT. Only primary key index is defined.'],
-];
-
-const endpoints = [
-  ['Auth', 'POST', '/api/auth/register', 'Public', 'Student signup; validates name/email/password, bcrypt-hashes password, creates inactive student, returns JWT.'],
-  ['Auth', 'POST', '/api/auth/login', 'Public', 'Email/password login; blacklisted or deleted users are rejected; inactive status is not rejected by login.'],
-  ['Auth', 'GET', '/api/auth/me', 'Any authenticated role', 'Returns current user profile after JWT and live account-status check.'],
-  ['Auth', 'POST', '/api/auth/register-manager', 'Admin', 'Creates an active manager; password bcrypt hash.'],
-  ['Auth', 'POST', '/api/auth/forgot-password', 'Public', 'Replaces prior reset tokens with a 15-minute link. Production sends it by email through Resend. Always returns the same generic 200 response.'],
-  ['Auth', 'POST', '/api/auth/reset-password', 'Public', 'Requires a valid token and an 8-character password. Checks expiration against the database clock, then updates the password and consumes the token in one transaction.'],
-  ['Users', 'GET', '/api/users?role=&status=', 'Manager, admin', 'Lists non-deleted users; supports student/manager/admin/staff role filter and status filter.'],
-  ['Users', 'GET', '/api/users/:id', 'Manager, admin', 'Returns profile fields including status, balance, and registration time.'],
-  ['Users', 'GET', '/api/users/:id/history', 'Manager, admin', 'Returns joined subscription/seat/plan history.'],
-  ['Users', 'PATCH', '/api/users/:id/status', 'Manager, admin', 'Admin may set active/inactive/blacklisted; manager may only blacklist a student; self status changes are 400.'],
-  ['Users', 'DELETE', '/api/users/:id', 'Admin', 'Soft-deletes account via deleted_at; self-delete is 400.'],
-  ['Seats', 'GET', '/api/seats/availability?start_date=&pricing_plan_id=', 'Public', 'Returns available operational seats for a plan and its closure-extended active dates, or for an explicit date range and shift when moving an existing booking. A closed start returns 409 in plan mode.'],
-  ['Seats', 'GET', '/api/seats', 'Student, manager, admin', 'Lists every seat and is_operational flag.'],
-  ['Seats', 'PATCH', '/api/seats/:id/operational', 'Manager, admin', 'Sets is_operational boolean; unavailable seats leave availability results.'],
-  ['Pricing', 'GET', '/api/pricing-plans', 'Public', 'Lists active plans ordered by price.'],
-  ['Pricing', 'PATCH', '/api/pricing-plans/:id', 'Admin', 'Updates supplied name/price/start_time/end_time/is_active fields.'],
-  ['Bookings', 'POST', '/api/bookings', 'Student', 'Calculates the end date from 1, 7, or 30 active days and skips scheduled closures. Returns 409 on a closed start date, student shift conflict, or seat collision. The transaction checks and writes allocations only on active days.'],
-  ['Bookings', 'GET', '/api/bookings/my', 'Student', 'Returns own subscriptions joined to seat and plan, with remaining allocation dates.'],
-  ['Bookings', 'GET', '/api/bookings', 'Manager, admin', 'Lists bookings; optional filters: payment_status, shift, seat_id, user_id.'],
-  ['Bookings', 'POST', '/api/bookings/:id/reassign', 'Manager, admin', 'ACID move of future allocations to a different operational, conflict-free seat.'],
-  ['Closures', 'GET', '/api/closures', 'Student, manager, admin', 'Lists all closure dates newest date first.'],
-  ['Closures', 'POST', '/api/closures', 'Manager, admin', 'Accepts closure_date or inclusive start_date/end_date and reason; inserts dates, removes affected allocations, credits wallets in a transaction.'],
-  ['Wallet', 'GET', '/api/wallet/my', 'Student', 'Returns credit_balance and complete wallet_transactions ledger newest first.'],
-  ['Wallet', 'GET', '/api/wallet/balance', 'Student', 'Returns only credit_balance.'],
-  ['Wallet', 'POST', '/api/wallet/redeem', 'Student', 'Body amount; deducts amount and creates pending refund_payout ledger record.'],
-  ['Wallet', 'GET', '/api/wallet/payouts', 'Student, manager, admin', 'Student sees own payout rows; staff sees pending payout queue joined to student name/email.'],
-  ['Wallet', 'PATCH', '/api/wallet/payouts/:id', 'Manager, admin', 'Sets pending payout completed/rejected; rejection restores credit; transaction locks payout row.'],
-  ['Maintenance', 'POST', '/api/maintenance', 'Student', 'Submits seat_id and issue_description (5+ chars); verifies seat exists.'],
-  ['Maintenance', 'GET', '/api/maintenance?status=', 'Manager, admin', 'Lists requests joined to seat and reporting user; optional open/resolved status filter.'],
-  ['Maintenance', 'PATCH', '/api/maintenance/:id/resolve', 'Manager, admin', 'Marks open request resolved; already-resolved is 400.'],
-  ['Notices', 'GET', '/api/notices', 'Any authenticated role', 'Students see broadcasts plus notices tagged to self; manager/admin see all notices.'],
-  ['Notices', 'POST', '/api/notices', 'Manager, admin', 'Publishes global notice when target_user_id is null/omitted, otherwise targets an existing user.'],
-  ['Notices', 'DELETE', '/api/notices/:id', 'Manager, admin', 'Hard-deletes a notice.'],
-  ['System', 'GET', '/api/health', 'Public', 'Simple API status response.'],
-];
-
-const permissions = [
-  ['Book cubicles / subscriptions', 'Yes', 'No (403)', 'No (403)'],
-  ['View wallet / request payout', 'Yes', 'No', 'No'],
-  ['Submit seat maintenance request', 'Yes', 'No', 'No'],
-  ['View global and personal notices', 'Yes', 'Yes', 'Yes'],
-  ['Blacklist students', 'No', 'Yes', 'Yes'],
-  ['Un-blacklist students', 'No', 'No (403)', 'Yes'],
-  ['Blacklist / un-blacklist staff', 'No', 'No (403)', 'Yes'],
-  ['Soft-delete accounts', 'No', 'No (403)', 'Yes'],
-  ['Create manager accounts', 'No', 'No (403)', 'Yes'],
-  ['Read closures / seat status', 'Yes', 'Yes', 'Yes'],
-  ['Create closures / automatic credits', 'No', 'Yes', 'Yes'],
-  ['Approve / reject payout requests', 'No', 'Yes', 'Yes'],
-  ['Toggle seats / reassign subscriptions', 'No', 'Yes', 'Yes'],
-  ['Publish / delete global or tagged notices', 'No', 'Yes', 'Yes'],
-  ['Resolve maintenance requests', 'No', 'Yes', 'Yes'],
-  ['Edit pricing / shift timings', 'No', 'No (403)', 'Yes'],
+const ENGINEERING_TABS: Array<{
+  id: DocTabId;
+  label: string;
+  shortLabel: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  {
+    id: 'brd',
+    label: 'Business Requirements (BRD)',
+    shortLabel: 'BRD',
+    icon: Briefcase,
+  },
+  {
+    id: 'trd',
+    label: 'Technical Requirements (TRD)',
+    shortLabel: 'TRD',
+    icon: FileText,
+  },
+  {
+    id: 'hld',
+    label: 'High-Level Architecture (HLD)',
+    shortLabel: 'HLD',
+    icon: Layers,
+  },
+  {
+    id: 'lld',
+    label: 'Low-Level Architecture (LLD)',
+    shortLabel: 'LLD',
+    icon: Cpu,
+  },
+  {
+    id: 'prompts',
+    label: 'Context & Prompts History',
+    shortLabel: 'Prompts History',
+    icon: History,
+  },
 ];
 
 function UserGuides() {
-  const [section, setSection] = useState('general');
-  const sections = [
-    ['general', 'General & account access'],
-    ['student', 'Student guide'],
-    ['manager', 'Library manager guide'],
-    ['admin', 'Administrator guide'],
-  ];
+  const [section, setSection] = useState<GuideSectionId>('general');
 
-  return <section className="space-y-6" aria-labelledby="user-guides-title">
-    <div><Badge variant="secondary">For students and staff</Badge><h2 id="user-guides-title" className="mt-2 text-3xl font-bold">User Guides</h2><p className="mt-2 max-w-3xl text-muted-foreground">Straightforward steps for using the library booking and operations portal.</p></div>
-    <nav className="flex flex-wrap gap-2" aria-label="User guide sections">{sections.map(([id, label]) => <Button key={id} type="button" variant={section === id ? 'default' : 'outline'} aria-pressed={section === id} onClick={() => setSection(id)}>{label}</Button>)}</nav>
+  return (
+    <section className="space-y-6" aria-labelledby="user-guides-title">
+      <div className="space-y-2 rounded-2xl border border-border bg-card p-6 shadow-xs">
+        <Badge variant="secondary">For students and staff</Badge>
+        <h2
+          id="user-guides-title"
+          className="text-2xl font-bold tracking-tight sm:text-3xl"
+        >
+          User Guides
+        </h2>
+        <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          Step-by-step instructions for registering, booking cubicles, managing
+          passes and wallet credits, and running daily library operations.
+        </p>
+      </div>
 
-    {section === 'general' && <div className="grid gap-5 lg:grid-cols-2">
-      <Card><CardHeader><CardTitle>General & account access</CardTitle><CardDescription>Account creation and sign-in for every role.</CardDescription></CardHeader><CardContent className="space-y-4 text-sm"><div><h3 className="font-semibold">Create or receive an account</h3><p className="mt-1 text-muted-foreground">Students can create their own account on <Link className="text-primary underline" href="/register">Register</Link>. Library Managers and Administrators receive accounts provisioned by an Administrator.</p></div><div><h3 className="font-semibold">Log in</h3><p className="mt-1 text-muted-foreground">Use your email address and password on <Link className="text-primary underline" href="/login">Login</Link>. If you forget your password, open <Link className="text-primary underline" href="/forgot-password">Forgot password</Link> and enter your account email. Check your inbox for a reset link valid for 15 minutes. Open the link to set a new password. If your link expires, request a new one and use the latest email.</p></div></CardContent></Card>
-      <Card><CardHeader><CardTitle>Changing your password</CardTitle><CardDescription>Available to students, managers, and administrators.</CardDescription></CardHeader><CardContent><ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground"><li>Click <strong className="text-foreground">Change password</strong> in the top navigation bar.</li><li>Enter your <strong className="text-foreground">Current Password</strong>.</li><li>Enter and confirm your <strong className="text-foreground">New Password</strong>. It must have at least 8 characters and be different from your current password.</li><li>Click <strong className="text-foreground">Save password</strong>. The page will show a success or error notification.</li></ol></CardContent></Card>
-    </div>}
+      <nav
+        className="flex flex-wrap gap-2"
+        aria-label="User guide sections"
+      >
+        {GUIDE_SECTIONS.map(({ id, label, icon: Icon }) => (
+          <Button
+            key={id}
+            type="button"
+            variant={section === id ? 'default' : 'outline'}
+            aria-pressed={section === id}
+            onClick={() => setSection(id)}
+            className="gap-2"
+          >
+            <Icon className="size-4" />
+            <span>{label}</span>
+          </Button>
+        ))}
+      </nav>
 
-    {section === 'student' && <div className="space-y-5">
-      <Card><CardHeader><CardTitle>Student guide · Student Workspace</CardTitle><CardDescription>Open the Book / Dashboard link in the navigation bar or visit <Link className="text-primary underline" href="/dashboard">/dashboard</Link>.</CardDescription></CardHeader><CardContent className="grid gap-5 text-sm md:grid-cols-2"><div><h3 className="font-semibold">Choose a plan and shift</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground"><li>Daily plans are Full Day only — ₹180.</li><li>Weekly plans are Half Day — ₹500, or Full Day — ₹1,050.</li><li>Monthly plans are Half Day — ₹1,800, or Full Day — ₹3,500.</li><li>First Half and Second Half are compatible on the same cubicle and date, so two students can share it. Full Day conflicts with either half shift.</li></ul><p className="mt-2 text-xs text-muted-foreground">First choose Daily, Weekly, or Monthly under Duration. The buttons show the full-day or starting price. Each card under Daily Time Shift shows its current hours and price. Choose the shift that works for you. Daily selects Full Day automatically.</p></div><div><h3 className="font-semibold">Book a cubicle</h3><ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground"><li>Choose a duration and time shift, then pick a start date. Scheduled closures appear in red in the calendar and cannot be selected. End Date is read-only. Daily gives you 1 active study day, Weekly gives you 7, and Monthly gives you 30. If a scheduled closure falls during your pass, the end date moves forward automatically and the form shows how many days were added.</li><li>Use the live map for cubicles C1–C20: Available seats can be selected; Booked/Unavailable seats and Offline seats cannot.</li><li>Select an available cubicle and click <strong className="text-foreground">Confirm & Reserve Seat</strong>. You can book non-overlapping dates or add a complementary half shift if the cubicle is available.</li></ol></div></CardContent></Card>
-      <Card><CardHeader><CardTitle>Passes, seat changes, and wallet</CardTitle></CardHeader><CardContent className="grid gap-5 text-sm md:grid-cols-2"><div><h3 className="font-semibold">Manage passes</h3><p className="mt-2 text-muted-foreground">Booking Summary shows a red conflict if you already have Full Day coverage (one Full Day pass or both halves), choose a half shift you already hold, or choose Weekly or Monthly Full Day over an existing pass. Daily Full Day can overlap a single paid half shift on any open date. An amber warning names the existing pass and explains the extra cost. You can still confirm if your chosen cubicle is available.</p><ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground"><li><strong className="text-foreground">Current Active Subscription</strong> shows a pass that includes today.</li><li><strong className="text-foreground">Upcoming Subscriptions</strong> lists future passes by start date and shows the days until each begins.</li><li><strong className="text-foreground">Subscription History</strong> contains passes whose end date has passed.</li><li>On a current or upcoming pass, click <strong className="text-foreground">Change Seat</strong>, then choose another available operational cubicle. The change applies to the remaining dates.</li></ul></div><div><h3 className="font-semibold">Wallet credits and refunds</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground"><li>When a library closure removes one of your booked days, the system automatically credits your wallet.</li><li>At checkout, select <strong className="text-foreground">Use Wallet Credit</strong> to preview and apply credit toward the plan price.</li><li>Click <strong className="text-foreground">Request Refund / Cash Out</strong> to send a cash/UPI payout request to staff.</li></ul></div></CardContent></Card>
-      <Card><CardHeader><CardTitle>Notices and cubicle issues</CardTitle></CardHeader><CardContent className="space-y-2 text-sm text-muted-foreground"><p>Check the Library Notices card for announcements to everyone and notices tagged specifically to you.</p><p>On a current subscription, click <strong className="text-foreground">Report Cubicle Issue</strong>, describe the problem, and submit it for library staff to review.</p></CardContent></Card>
-    </div>}
+      {section === 'general' && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Card className="rounded-2xl border border-border shadow-xs">
+            <CardHeader>
+              <CardTitle>General &amp; Account Access</CardTitle>
+              <CardDescription>
+                Account creation and sign-in for every role.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              <div>
+                <h3 className="font-semibold text-foreground">
+                  Create or receive an account
+                </h3>
+                <p className="mt-1 leading-relaxed text-muted-foreground">
+                  Students can create their own account on{' '}
+                  <Link className="text-primary underline" href="/register">
+                    Register
+                  </Link>
+                  . Library Managers and Administrators receive accounts
+                  provisioned by an Administrator.
+                </p>
+              </div>
+              <div>
+                <h3 className="font-semibold text-foreground">
+                  Log in &amp; 15-minute password recovery
+                </h3>
+                <p className="mt-1 leading-relaxed text-muted-foreground">
+                  Use your email address and password on{' '}
+                  <Link className="text-primary underline" href="/login">
+                    Login
+                  </Link>
+                  . If you forget your password, open{' '}
+                  <Link
+                    className="text-primary underline"
+                    href="/forgot-password"
+                  >
+                    Forgot password
+                  </Link>{' '}
+                  and enter your account email. Check your inbox for a reset
+                  link valid for 15 minutes. Open the link to set a new
+                  password. If your link expires, request a new one and use the
+                  latest email.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
 
-    {section === 'manager' && <div className="space-y-5">
-      <Card><CardHeader><CardTitle>Library manager guide · Operations Portal</CardTitle><CardDescription>Open Operations Portal in the navigation bar or visit <Link className="text-primary underline" href="/admin">/admin</Link>.</CardDescription></CardHeader><CardContent className="space-y-4 text-sm"><div><h3 className="font-semibold">Cubicles & Maintenance</h3><p className="mt-1 text-muted-foreground">In the <strong className="text-foreground">Seats & maintenance</strong> tab, set a <strong className="text-foreground">Date</strong> and <strong className="text-foreground">Shift</strong>, then use <strong className="text-foreground">Search</strong> and <strong className="text-foreground">Sort</strong> to inspect cubicles. Occupied cubicles show student name, email, shift, and full subscription dates. Use <strong className="text-foreground">Set Active</strong> or <strong className="text-foreground">Set Offline</strong> to change a cubicle’s status. If a desk becomes unavailable during a pass, use <strong className="text-foreground">Reassign a subscription</strong> to move its future allocations to an operational, conflict-free cubicle. Review student reports in Maintenance requests and click <strong className="text-foreground">Mark resolved</strong> when fixed.</p></div><div><h3 className="font-semibold">Closures & payouts</h3><p className="mt-1 text-muted-foreground">In the <strong className="text-foreground">Closures & payouts</strong> tab, schedule closure dates. Affected allocations are removed and students receive wallet credits automatically. Review pending refund requests and choose <strong className="text-foreground">Mark paid</strong> after settling cash/UPI, or <strong className="text-foreground">Reject</strong> to return the amount to the student’s wallet.</p></div><div><h3 className="font-semibold">Notices and student moderation</h3><p className="mt-1 text-muted-foreground">Use <strong className="text-foreground">Notices</strong> to publish an announcement to all students or tag a student. In <strong className="text-foreground">Directory</strong>, click a student’s name to inspect registration details, wallet balance, and subscription history. Managers can blacklist student accounts when needed; removing a blacklist or changing staff accounts is Administrator-only.</p></div></CardContent></Card>
-    </div>}
+          <Card className="rounded-2xl border border-border shadow-xs">
+            <CardHeader>
+              <CardTitle>Changing your password</CardTitle>
+              <CardDescription>
+                Available to students, managers, and administrators.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
+                <li>
+                  Click{' '}
+                  <strong className="text-foreground">Change password</strong>{' '}
+                  in the top navigation bar.
+                </li>
+                <li>
+                  Enter your{' '}
+                  <strong className="text-foreground">Current Password</strong>.
+                </li>
+                <li>
+                  Enter and confirm your{' '}
+                  <strong className="text-foreground">New Password</strong>. It
+                  must have at least 8 characters and be different from your
+                  current password.
+                </li>
+                <li>
+                  Click{' '}
+                  <strong className="text-foreground">Save password</strong>.
+                  The page will show a success or error notification.
+                </li>
+              </ol>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
-    {section === 'admin' && <div className="space-y-5">
-      <Card><CardHeader><CardTitle>Administrator guide</CardTitle><CardDescription>Administrators have all Library Manager capabilities plus account and pricing controls.</CardDescription></CardHeader><CardContent className="space-y-4 text-sm"><p className="text-muted-foreground">Use the same <strong className="text-foreground">Seats & maintenance</strong>, <strong className="text-foreground">Closures & payouts</strong>, and <strong className="text-foreground">Notices</strong> workflows described in the Library Manager guide.</p><div><h3 className="font-semibold">Administrator-only controls</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground"><li>In <strong className="text-foreground">Directory</strong>, un-blacklist student or staff accounts and soft-delete student or staff accounts when appropriate.</li><li>Provision a new Library Manager account using the <strong className="text-foreground">Create manager account</strong> form in the Directory tab.</li><li>Open the <strong className="text-foreground">Pricing</strong> tab (shown only to Administrators) to update plan prices and shift start/end times. The panel is titled <strong className="text-foreground">Pricing plans & shift timings</strong>.</li></ul></div><p className="rounded-md bg-muted p-3 text-muted-foreground">The application prevents staff from changing or deleting their own account.</p></CardContent></Card>
-    </div>}
-  </section>;
+      {section === 'student' && (
+        <div className="space-y-5">
+          <Card className="rounded-2xl border border-border shadow-xs">
+            <CardHeader>
+              <CardTitle>Student Guide · Student Workspace</CardTitle>
+              <CardDescription>
+                Open the Book / Dashboard link in the navigation bar or visit{' '}
+                <Link className="text-primary underline" href="/dashboard">
+                  /dashboard
+                </Link>
+                .
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-6 text-sm md:grid-cols-2">
+              <div>
+                <h3 className="font-semibold text-foreground">
+                  Choose a plan and shift
+                </h3>
+                <ul className="mt-2 list-disc space-y-1.5 pl-5 text-muted-foreground">
+                  <li>
+                    Daily plans are Full Day only — ₹180 (08:00 AM – 08:00 PM).
+                  </li>
+                  <li>
+                    Weekly plans are Half Day — ₹550 (First Half 08:00 AM –
+                    02:00 PM; Second Half 02:00 PM – 10:00 PM), or Full Day —
+                    ₹1,050 (08:00 AM – 08:00 PM).
+                  </li>
+                  <li>
+                    Monthly plans are Half Day — ₹1,800 (First Half 08:00 AM –
+                    02:00 PM; Second Half 02:00 PM – 08:00 PM), or Full Day —
+                    ₹3,500 (08:00 AM – 08:00 PM).
+                  </li>
+                  <li>
+                    First Half and Second Half are compatible on the same
+                    cubicle and date, so two students can share it. Full Day
+                    conflicts with either half shift.
+                  </li>
+                </ul>
+                <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                  First choose Daily, Weekly, or Monthly under Duration. The
+                  buttons show the full-day or starting price. Each card under
+                  Daily Time Shift shows its current hours and price. Choose the
+                  shift that works for you. Daily selects Full Day
+                  automatically.
+                </p>
+              </div>
+              <div>
+                <h3 className="font-semibold text-foreground">
+                  Book a cubicle
+                </h3>
+                <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-muted-foreground">
+                  <li>
+                    Choose a duration and time shift, then pick a start date.
+                    Scheduled closures appear in red in the calendar and cannot
+                    be selected. End Date is read-only. Daily gives you 1 active
+                    study day, Weekly gives you 7, and Monthly gives you 30. If
+                    a scheduled closure falls during your pass, the end date
+                    moves forward automatically and the form shows how many days
+                    were added.
+                  </li>
+                  <li>
+                    Use the live map for cubicles C1–C20: Available seats can be
+                    selected; Booked/Unavailable seats and Offline seats cannot.
+                  </li>
+                  <li>
+                    Select an available cubicle and click{' '}
+                    <strong className="text-foreground">
+                      Confirm &amp; Reserve Seat
+                    </strong>
+                    . You can book non-overlapping dates or add a complementary
+                    half shift if the cubicle is available.
+                  </li>
+                </ol>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-2xl border border-border shadow-xs">
+            <CardHeader>
+              <CardTitle>Passes, seat changes, and wallet</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-6 text-sm md:grid-cols-2">
+              <div>
+                <h3 className="font-semibold text-foreground">Manage passes</h3>
+                <p className="mt-2 leading-relaxed text-muted-foreground">
+                  Booking Summary shows a red conflict if you already have Full
+                  Day coverage (one Full Day pass or both halves), choose a half
+                  shift you already hold, or choose Weekly or Monthly Full Day
+                  over an existing pass. Daily Full Day can overlap a single
+                  paid half shift on any open date. An amber warning names the
+                  existing pass and explains the extra cost. You can still
+                  confirm if your chosen cubicle is available.
+                </p>
+                <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-muted-foreground">
+                  <li>
+                    <strong className="text-foreground">
+                      Current Active Subscription
+                    </strong>{' '}
+                    shows a pass that includes today.
+                  </li>
+                  <li>
+                    <strong className="text-foreground">
+                      Upcoming Subscriptions
+                    </strong>{' '}
+                    lists future passes by start date and shows the days until
+                    each begins.
+                  </li>
+                  <li>
+                    <strong className="text-foreground">
+                      Subscription History
+                    </strong>{' '}
+                    contains passes whose end date has passed.
+                  </li>
+                  <li>
+                    On a current or upcoming pass, click{' '}
+                    <strong className="text-foreground">Change Seat</strong>,
+                    then choose another available operational cubicle. The
+                    change applies to the remaining dates.
+                  </li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="font-semibold text-foreground">
+                  Wallet credits and refunds
+                </h3>
+                <ul className="mt-2 list-disc space-y-1.5 pl-5 text-muted-foreground">
+                  <li>
+                    When a library closure removes one of your booked days, the
+                    system automatically credits your wallet.
+                  </li>
+                  <li>
+                    At checkout, select{' '}
+                    <strong className="text-foreground">
+                      Use Wallet Credit
+                    </strong>{' '}
+                    to preview and apply credit toward the plan price.
+                  </li>
+                  <li>
+                    Click{' '}
+                    <strong className="text-foreground">
+                      Request Refund / Cash Out
+                    </strong>{' '}
+                    to send a cash/UPI payout request to staff.
+                  </li>
+                </ul>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-2xl border border-border shadow-xs">
+            <CardHeader>
+              <CardTitle>Notices and cubicle issues</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm leading-relaxed text-muted-foreground">
+              <p>
+                Check the Library Notices card for announcements to everyone and
+                notices tagged specifically to you.
+              </p>
+              <p>
+                On a current subscription, click{' '}
+                <strong className="text-foreground">Report Cubicle Issue</strong>
+                , describe the problem, and submit it for library staff to
+                review.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {section === 'manager' && (
+        <Card className="rounded-2xl border border-border shadow-xs">
+          <CardHeader>
+            <CardTitle>Library Manager Guide · Operations Portal</CardTitle>
+            <CardDescription>
+              Open Operations Portal in the navigation bar or visit{' '}
+              <Link className="text-primary underline" href="/admin">
+                /admin
+              </Link>
+              .
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5 text-sm leading-relaxed">
+            <div>
+              <h3 className="font-semibold text-foreground">
+                Cubicles &amp; Maintenance
+              </h3>
+              <p className="mt-1 text-muted-foreground">
+                In the{' '}
+                <strong className="text-foreground">
+                  Seats &amp; maintenance
+                </strong>{' '}
+                tab, set a <strong className="text-foreground">Date</strong> and{' '}
+                <strong className="text-foreground">Shift</strong>, then use{' '}
+                <strong className="text-foreground">Search</strong> and{' '}
+                <strong className="text-foreground">Sort</strong> to inspect
+                cubicles. Occupied cubicles show student name, email, shift, and
+                full subscription dates. Use{' '}
+                <strong className="text-foreground">Set Active</strong> or{' '}
+                <strong className="text-foreground">Set Offline</strong> to
+                change a cubicle’s status. If a desk becomes unavailable during
+                a pass, use{' '}
+                <strong className="text-foreground">
+                  Reassign a subscription
+                </strong>{' '}
+                to move its future allocations to an operational, conflict-free
+                cubicle. Review student reports in Maintenance requests and
+                click <strong className="text-foreground">Mark resolved</strong>{' '}
+                when fixed.
+              </p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-foreground">
+                Closures &amp; Payouts
+              </h3>
+              <p className="mt-1 text-muted-foreground">
+                In the{' '}
+                <strong className="text-foreground">
+                  Closures &amp; payouts
+                </strong>{' '}
+                tab, schedule closure dates. Affected allocations are removed
+                and students receive wallet credits automatically. Review
+                pending refund requests and choose{' '}
+                <strong className="text-foreground">Mark paid</strong> after
+                settling cash/UPI, or{' '}
+                <strong className="text-foreground">Reject</strong> to return
+                the amount to the student’s wallet.
+              </p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-foreground">
+                Notices and student moderation
+              </h3>
+              <p className="mt-1 text-muted-foreground">
+                Use <strong className="text-foreground">Notices</strong> to
+                publish an announcement to all students or tag a student. In{' '}
+                <strong className="text-foreground">Directory</strong>, click a
+                student’s name to inspect registration details, wallet balance,
+                and subscription history. Managers can blacklist student
+                accounts when needed; removing a blacklist or changing staff
+                accounts is Administrator-only.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {section === 'admin' && (
+        <Card className="rounded-2xl border border-border shadow-xs">
+          <CardHeader>
+            <CardTitle>Administrator Guide</CardTitle>
+            <CardDescription>
+              Administrators have all Library Manager capabilities plus account
+              and pricing controls.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 text-sm leading-relaxed">
+            <p className="text-muted-foreground">
+              Use the same{' '}
+              <strong className="text-foreground">
+                Seats &amp; maintenance
+              </strong>
+              ,{' '}
+              <strong className="text-foreground">
+                Closures &amp; payouts
+              </strong>
+              , and <strong className="text-foreground">Notices</strong>{' '}
+              workflows described in the Library Manager guide.
+            </p>
+            <div>
+              <h3 className="font-semibold text-foreground">
+                Administrator-only controls
+              </h3>
+              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-muted-foreground">
+                <li>
+                  In <strong className="text-foreground">Directory</strong>,
+                  un-blacklist student or staff accounts and soft-delete student
+                  or staff accounts when appropriate.
+                </li>
+                <li>
+                  Provision a new Library Manager account using the{' '}
+                  <strong className="text-foreground">
+                    Create manager account
+                  </strong>{' '}
+                  form in the Directory tab.
+                </li>
+                <li>
+                  Open the <strong className="text-foreground">Pricing</strong>{' '}
+                  tab (shown only to Administrators) to update plan prices and
+                  shift start/end times. The panel is titled{' '}
+                  <strong className="text-foreground">
+                    Pricing plans &amp; shift timings
+                  </strong>
+                  .
+                </li>
+              </ul>
+            </div>
+            <p className="rounded-xl border border-border bg-muted/40 p-3.5 text-muted-foreground">
+              The application prevents staff from changing or deleting their own
+              account.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+    </section>
+  );
 }
 
 export default function DocumentationPage() {
-  const [active, setActive] = useState('overview');
-  const [mode, setMode] = useState<'guides' | 'developer'>('guides');
+  const [mode, setMode] = useState<'guides' | 'engineering'>('guides');
+  const [activeDocId, setActiveDocId] = useState<DocTabId>('brd');
+  const tabRefs = useRef<Partial<Record<DocTabId, HTMLElement | null>>>({});
+
+  const activeDoc = ENGINEERING_DOCS[activeDocId];
+
+  const handleTabKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    index: number
+  ) => {
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight') {
+      nextIndex = (index + 1) % ENGINEERING_TABS.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (index - 1 + ENGINEERING_TABS.length) % ENGINEERING_TABS.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = ENGINEERING_TABS.length - 1;
+    }
+
+    if (nextIndex !== null) {
+      event.preventDefault();
+      const nextTab = ENGINEERING_TABS[nextIndex];
+      setActiveDocId(nextTab.id);
+      tabRefs.current[nextTab.id]?.focus();
+    }
+  };
+
+  const scrollToSection = (sectionId: string) => {
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
-    <main className="container mx-auto w-full max-w-7xl flex-1 space-y-7 px-4 py-10 sm:px-6">
-      <header className="space-y-4">
-        <Badge variant="secondary">Engineering handbook · v1.0 → v3.0</Badge>
-        <h1 className="text-4xl font-bold tracking-tight">StudySpace.lib — system documentation</h1>
-        <p className="max-w-4xl text-muted-foreground">An implementation reference for the monorepo: product scope, source-file map, frontend and API layers, exact database model, security rules, operational workflows, and build history. This describes checked-in code; implementation gaps are called out explicitly.</p>
-        <Link href="/" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"><BookOpen className="size-4" />Back to library home</Link>
+    <main className="mx-auto w-full max-w-7xl flex-1 space-y-8 px-4 py-10 sm:px-6">
+      {/* Hero Header */}
+      <header className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8">
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div className="max-w-3xl space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary" className="font-mono text-xs">
+                StudySpace.lib Docs · v1.0 → v3.0
+              </Badge>
+              <Badge variant="outline" className="text-xs">
+                20 Cubicles · Next.js + Express + MySQL 8
+              </Badge>
+            </div>
+            <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+              StudySpace.lib Documentation Portal
+            </h1>
+            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+              End-user guides for students and library staff alongside full
+              engineering architecture—covering business requirements, REST API
+              contracts, visual database &amp; flow diagrams, locking semantics,
+              and build history.
+            </p>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-3">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              <ArrowLeft className="size-3.5" />
+              Back to library home
+            </Link>
+          </div>
+        </div>
+
+        {/* Top-level Mode Switcher */}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
+          <div
+            role="group"
+            aria-label="Documentation mode"
+            className="inline-flex rounded-xl border border-border bg-muted/40 p-1"
+          >
+            <Button
+              type="button"
+              size="sm"
+              variant={mode === 'guides' ? 'default' : 'ghost'}
+              aria-pressed={mode === 'guides'}
+              onClick={() => setMode('guides')}
+              className="gap-2 rounded-lg"
+            >
+              <Users className="size-4" />
+              <span>User Guides</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={mode === 'engineering' ? 'default' : 'ghost'}
+              aria-pressed={mode === 'engineering'}
+              onClick={() => setMode('engineering')}
+              className="gap-2 rounded-lg"
+            >
+              <Cpu className="size-4" />
+              <span>Engineering Docs</span>
+            </Button>
+          </div>
+
+          <p className="text-xs text-muted-foreground">
+            {mode === 'guides'
+              ? 'Showing operational guides for Students, Managers & Administrators.'
+              : 'Showing technical specifications, SVG diagrams & development history.'}
+          </p>
+        </div>
       </header>
 
-      <nav className="flex w-fit rounded-lg border bg-muted/40 p-1" aria-label="Documentation mode">
-        <Button type="button" variant={mode === 'guides' ? 'default' : 'ghost'} aria-pressed={mode === 'guides'} onClick={() => setMode('guides')}>User Guides</Button>
-        <Button type="button" variant={mode === 'developer' ? 'default' : 'ghost'} aria-pressed={mode === 'developer'} onClick={() => setMode('developer')}>Developer Docs</Button>
-      </nav>
+      {mode === 'guides' ? (
+        <UserGuides />
+      ) : (
+        <div className="space-y-6">
+          {/* Keyboard-accessible Engineering Docs Tab Bar */}
+          <div
+            role="tablist"
+            aria-label="Engineering documentation sections"
+            className="flex flex-wrap gap-2 rounded-2xl border border-border bg-card p-2 shadow-xs"
+          >
+            {ENGINEERING_TABS.map((tab, index) => {
+              const Icon = tab.icon;
+              const isSelected = activeDocId === tab.id;
+              return (
+                <Button
+                  key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[tab.id] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`tab-${tab.id}`}
+                  aria-selected={isSelected}
+                  aria-controls={`panel-${tab.id}`}
+                  tabIndex={isSelected ? 0 : -1}
+                  variant={isSelected ? 'default' : 'ghost'}
+                  size="sm"
+                  onClick={() => setActiveDocId(tab.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, index)}
+                  className="gap-2 rounded-xl"
+                >
+                  <Icon className="size-4 shrink-0" />
+                  <span className="hidden sm:inline">{tab.label}</span>
+                  <span className="sm:hidden">{tab.shortLabel}</span>
+                </Button>
+              );
+            })}
+          </div>
 
-      {mode === 'developer' ? <>
-      <nav className="flex flex-wrap gap-2" aria-label="Documentation sections">
-        {tabs.map(({ id, label, icon: Icon }) => <Button key={id} type="button" variant={active === id ? 'default' : 'outline'} aria-pressed={active === id} onClick={() => setActive(id)}><Icon className="mr-2 size-4" />{label}</Button>)}
-      </nav>
+          {/* Mobile Section Quick-Jump */}
+          <nav
+            aria-label="Jump to section"
+            className="rounded-xl border border-border bg-card p-3 lg:hidden"
+          >
+            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <ListTree className="size-3.5" /> On This Page
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {activeDoc.sections.map((section) => (
+                <button
+                  key={section.id}
+                  type="button"
+                  onClick={() => scrollToSection(section.id)}
+                  className="rounded-lg border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  {section.title}
+                </button>
+              ))}
+            </div>
+          </nav>
 
-      {active === 'overview' && <div className="space-y-6">
-        <Card><CardHeader><CardTitle>Product and system overview</CardTitle><CardDescription>Spatial capacity and date/shift-based reservations, not book inventory management.</CardDescription></CardHeader><CardContent className="space-y-4 text-sm"><p>The library offers twenty uniform study cubicles, <code>C1–C20</code>. Students choose a daily, weekly, or monthly pricing plan, a full/first-half/second-half shift, and dates. The server stores one allocation per seat/date/shift. Closure credits and booking deductions are recorded in a wallet ledger; students can request a cash/UPI payout for credit.</p><div className="grid gap-3 sm:grid-cols-3"><div className="rounded-lg border p-4"><h3 className="font-semibold">/frontend</h3><p className="mt-1 text-muted-foreground">Next.js App Router application and built-in documentation.</p></div><div className="rounded-lg border p-4"><h3 className="font-semibold">/backend</h3><p className="mt-1 text-muted-foreground">Express API, TypeScript controllers, route guards, migrations, seed, and smoke test.</p></div><div className="rounded-lg border p-4"><h3 className="font-semibold">MySQL</h3><p className="mt-1 text-muted-foreground">Database named by <code>DB_NAME</code> (default in scripts: <code>library_management</code>).</p></div></div><p className="rounded-md bg-muted p-3"><strong>Engineering boundaries:</strong> raw parameterized <code>mysql2/promise</code> SQL; no ORM; no Zod or resolver; <code>tsx</code> for backend development/scripts; no SMTP integration in local password recovery.</p><p className="text-xs text-muted-foreground">The public landing page hardcodes pricing and describes full/half shifts as 8 AM–8 PM blocks; seeded plan hours are 06:00 AM–10:00 PM with 06:00–02:00 and 02:00–10:00 half shifts. Treat the plan records as the current booking schedule.</p></CardContent></Card>
+          {/* Desktop 2-Column Layout with Sticky "On This Page" Nav */}
+          <div className="grid gap-8 lg:grid-cols-[240px_1fr] lg:items-start">
+            <aside
+              aria-label="On this page"
+              className="hidden lg:sticky lg:top-24 lg:block lg:self-start"
+            >
+              <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
+                <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <ListTree className="size-3.5" /> On This Page
+                </p>
+                <nav className="space-y-1">
+                  {activeDoc.sections.map((section) => (
+                    <a
+                      key={section.id}
+                      href={`#${section.id}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        scrollToSection(section.id);
+                      }}
+                      className="block rounded-lg px-2.5 py-1.5 text-xs leading-5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      {section.title}
+                    </a>
+                  ))}
+                </nav>
+              </div>
+            </aside>
 
-        <Card><CardHeader><CardTitle>Repository source map</CardTitle><CardDescription>Files and responsibilities audited for this reference.</CardDescription></CardHeader><CardContent><Table><TableHeader><TableRow><TableHead>Layer</TableHead><TableHead>Files</TableHead><TableHead>Responsibility</TableHead></TableRow></TableHeader><TableBody>{fileMap.map(([layer, files, purpose]) => <TableRow key={files}><TableCell className="whitespace-nowrap font-medium">{layer}</TableCell><TableCell className="min-w-56 font-mono text-xs">{files}</TableCell><TableCell className="min-w-72 text-muted-foreground">{purpose}</TableCell></TableRow>)}</TableBody></Table><p className="mt-3 text-xs text-muted-foreground">Static assets are in <code>frontend/public</code> (Next.js/Vercel starter SVGs and globe/window icons); <code>src/app/favicon.ico</code> supplies the app icon. Build output and dependency folders are generated, not source architecture.</p></CardContent></Card>
-
-        <Card><CardHeader><CardTitle>Runtime and build topology</CardTitle><CardDescription>Commands run from the monorepo root unless a package directory is specified.</CardDescription></CardHeader><CardContent className="space-y-3 text-sm text-muted-foreground"><ul className="list-disc space-y-1 pl-5"><li>Root <code>npm run dev</code> runs backend and frontend concurrently; the split scripts use <code>npm --prefix backend/frontend</code>.</li><li>Root <code>npm run build</code> compiles backend first and then builds frontend. Backend scripts: <code>db:init</code> (legacy schema), <code>db:migrate</code>, <code>db:seed</code>, <code>dev</code> (<code>tsx watch</code>), <code>build</code> (<code>tsc</code>), and <code>start</code> (compiled JS).</li><li>Frontend uses Next.js App Router, TypeScript, React 19, Tailwind CSS v4 with <code>@tailwindcss/postcss</code>, Axios, RHF, next-themes, and react-hot-toast.</li><li>Backend defaults to port 5000; frontend API client points to <code>http://localhost:5000/api</code>. Configure DB/JWT environment variables before starting API or migrations.</li></ul><p>The original <code>specs1.md</code> mentions card payments and 5-day email reminders as possible product ideas. Current routes/code do not integrate a payment provider or scheduled reminder service: booking rows are marked completed by the API and the UI displays a hardcoded marketing-pricing snapshot.</p></CardContent></Card>
-
-        <Card><CardHeader><CardTitle>Version and phase history</CardTitle><CardDescription>Chronology reconstructed from the original PRD, current specification, migration, smoke test, and current UI.</CardDescription></CardHeader><CardContent className="space-y-3 text-sm">{[
-          ['v1.0 · PRD and monorepo foundation', 'The original brief established a 20-cubicle study-space domain, student/manager/admin roles, INR daily/weekly/monthly rates, shift collision rules, one-seat intent, and a Next.js + Express + MySQL monorepo. Root scripts coordinate the applications.'],
-          ['v1.0 · Core database and booking API', 'backend/schema.sql defines users, seats, pricing_plans, subscriptions, and seat_allocations. Auth uses bcrypt/JWT; availability filters by date/shift; the booking controller checks closure and collision conditions, creates a subscription, and writes dated allocations.'],
-          ['v1.0 · Student-facing web experience', 'Public landing/pricing entry, login/register, and an interactive student booking UI emerged around the core API. The product brief proposed external payment/reminders; those are not present in current source.'],
-          ['v2.0 · Phase 1: database/API expansion', 'The tsx migration adds password_resets, library_closures, wallet_transactions, notices, maintenance_requests and new user/plan/subscription columns. Seed refreshes plan names and shift hours. The smoke suite exercises recovery, booking RBAC, closures/refunds, credit deduction, reassignment, seats, maintenance, and notices.'],
-          ['v2.0 · Phase 2: design system and student UX', 'Shadcn preset/theme tokens, Tailwind v4 animation plugin, Geist fonts, next-themes, global Navbar/Footer, Axios singleton, RHF forms, recovery pages, and wallet/notices/maintenance in the student dashboard.'],
-          ['v3.0 · Phase 3: operations and self-documentation', 'Staff directory and controls, closure/payout queue, seat operations/reassignment, maintenance resolution, notices publishing, admin-only plan editor, expanded architecture docs, and final monorepo build verification.'],
-        ].map(([title, detail]) => <article key={title} className="rounded-lg border p-4"><h3 className="font-semibold">{title}</h3><p className="mt-1 text-muted-foreground">{detail}</p></article>)}</CardContent></Card>
-      </div>}
-
-      {active === 'frontend' && <div className="space-y-6">
-        <Card><CardHeader><CardTitle>App Router, visual system, and typography</CardTitle><CardDescription>Root layout wraps every route; route groups provide organization only.</CardDescription></CardHeader><CardContent className="space-y-3 text-sm text-muted-foreground"><p><code>src/app/layout.tsx</code> loads <code>Geist</code> and <code>Geist_Mono</code> through <code>next/font/google</code>, maps variables <code>--font-sans</code>/<code>--font-mono</code>, imports global CSS, and renders Providers → Navbar → route content → Footer in a flex column.</p><p><code>src/app/globals.css</code> imports Tailwind CSS and Shadcn theme CSS, keeps <code>@plugin "tailwindcss-animate";</code>, maps Tailwind v4 theme variables inline, and defines mauve OKLCH light/dark tokens. <code>components.json</code> records <code>base-luma</code>, mauve, CSS variables, and Lucide icons; the project specification identifies preset <code>b6a2WHJ20</code>.</p><p><code>Providers.tsx</code> wraps <code>ThemeProvider(attribute="class", defaultTheme="system", enableSystem)</code>, <code>AuthProvider</code>, and a top-right react-hot-toast toaster. Navbar cycles system/light/dark, shows role-aware links and account/logout; Footer includes hours (06:00 AM–10:00 PM), quick links, and year.</p><p>Shadcn UI files available: Badge, Button, Calendar/DatePicker, Card, Form, Input, Label, Popover, Select, and Table. Utility classes are composed by <code>src/lib/utils.ts</code> through the <code>cn</code> package.</p></CardContent></Card>
-
-        <Card><CardHeader><CardTitle>Auth, API client, and route workflows</CardTitle></CardHeader><CardContent className="space-y-3 text-sm text-muted-foreground"><p><code>AuthContext.tsx</code> stores <code>lms_token</code> in localStorage, restores on mount with <code>GET /auth/me</code>, holds user/token/loading state, and clears local state if that initial session check fails. Login stores returned token and user; logout clears them.</p><p><code>src/lib/api.ts</code> exports one <code>ApiClient</code> instance with Axios base URL <code>http://localhost:5000/api</code>. Its request interceptor reads localStorage and adds <code>Authorization: Bearer …</code>; typed get/post/put/patch/delete wrappers return <code>response.data</code>. There is currently no Axios response interceptor for automatic 401/403 invalidation; authentication failures on a later page request do not globally clear AuthContext.</p><ul className="list-disc space-y-1 pl-5"><li><code>/login</code>: RHF/Shadcn native required/pattern validation; success toast and role redirect to dashboard or admin.</li><li><code>/register</code>: RHF name/email/password/confirm rules; creates student account, then attempts login and routes to dashboard.</li><li><code>/forgot-password</code>: RHF email form and generic confirmation for a 15-minute reset link sent to the account email.</li><li><code>/reset-password</code>: suspense-wrapped query token form; validates password match/minimum length, POSTs new password, then returns to login.</li><li>Dashboard client guard sends unauthenticated users to login and staff to admin. Admin client guard sends unauthenticated users to login and students to dashboard. These are UI guards; API middleware remains the security boundary.</li></ul><p>RHF fields use native <code>required</code>, <code>minLength</code>, <code>pattern</code>, and field-level validation rules. No Zod resolver is used.</p></CardContent></Card>
-
-        <Card><CardHeader><CardTitle>Student Workspace workflow</CardTitle><CardDescription><code>src/app/(dashboard)/dashboard/page.tsx</code></CardDescription></CardHeader><CardContent className="space-y-3 text-sm text-muted-foreground"><ul className="list-disc space-y-1 pl-5"><li>Loads own bookings (<code>/bookings/my</code>), active pricing plans, wallet ledger (<code>/wallet/my</code>), notices, closure dates, and full seat directory.</li><li>Separate Duration and Daily Time Shift controls resolve one active pricing row by duration_type and shift_type. The row supplies the booking plan ID, shift hours, and price. The form previews a read-only end date using 1, 7, or 30 active study days. Scheduled closures appear in red and are disabled as start dates. Availability is requested by pricing plan and returns the authoritative end date, excluding offline and conflicting seats.</li><li>Booking submits plan/seat/date/shift and optional <code>use_wallet_credit</code>. On success it reloads bookings/wallet and availability immediately. Booking Summary checks actual dates for confirmed passes. It blocks duplicate shifts, existing Full Day coverage, and Weekly or Monthly Full Day overlaps. It warns about the extra cost of Daily Full Day over one half shift and lets the student submit.</li><li>Shows current credit and recent transaction ledger; wallet checkbox previews the plan-price cap. Request Refund/Cash Out confirms and submits the displayed balance to <code>/wallet/redeem</code>. Its immediate refresh currently reloads balance and payout-only rows, so the complete ledger is restored on the next full dashboard data load.</li><li>Shows global/personal notice badges and opens an RHF maintenance modal on an active subscription, submitting that subscription's seat and issue description.</li></ul></CardContent></Card>
-
-        <Card><CardHeader><CardTitle>Staff Operations Portal workflow</CardTitle><CardDescription><code>src/app/(dashboard)/admin/page.tsx</code>; tabs vary by role.</CardDescription></CardHeader><CardContent className="space-y-3 text-sm text-muted-foreground"><ul className="list-disc space-y-1 pl-5"><li>Directory: students, status/wallet/registration; click opens profile and subscription history. Managers can blacklist students; admin can also un-blacklist and soft-delete. Admin sees staff table and RHF create-manager form; own row actions are hidden.</li><li>Closures/payouts: RHF inclusive date range/reason scheduler, closure list and pending cash-out queue; mark-paid or reject (reject restores wallet credit).</li><li>Seats/maintenance: operational toggles, active subscription future-allocation reassignment to a selected operational seat, and open-request resolution.</li><li>Notices: RHF publisher for global or selected active student, plus deletion list.</li><li>Pricing: admin-only RHF editors for active public pricing plans' price and shift hours.</li></ul></CardContent></Card>
-      </div>}
-
-      {active === 'backend' && <div className="space-y-6">
-        <Card><CardHeader><CardTitle>Backend runtime and persistence</CardTitle><CardDescription>Express 5 + TypeScript, mysql2/promise raw SQL, JWT, bcrypt, dotenv.</CardDescription></CardHeader><CardContent className="space-y-3 text-sm text-muted-foreground"><p><code>src/index.ts</code> loads environment config, sets permissive wildcard CORS for local use, JSON/urlencoded parsing, mounts nine route groups under <code>/api</code>, exposes health, then 404 and generic 500 handling. <code>src/db.ts</code> creates a pool from <code>DB_HOST</code>/<code>DB_PORT</code>/<code>DB_USER</code>/<code>DB_PASSWORD</code>/<code>DB_NAME</code> with max 10 connections.</p><p>There is no <code>backend/src/scripts/schema.sql</code>. The v1 baseline is <code>backend/schema.sql</code> (five tables); <code>scripts/db-init.js</code> applies it and inserts the default admin. Later <code>src/scripts/migrate.ts</code> adds five operational tables and five columns, and <code>src/scripts/seed.ts</code> upserts plan names/hours and inserts missing seats/admin. Both TypeScript scripts and dev server use <code>tsx</code>.</p></CardContent></Card>
-
-        <Card><CardHeader><CardTitle>All 10 MySQL tables</CardTitle><CardDescription>Exact current schema is the v1 baseline plus migration additions. All use InnoDB and utf8mb4; IDs are unsigned integers.</CardDescription></CardHeader><CardContent><Table><TableHeader><TableRow><TableHead>Table / vintage</TableHead><TableHead>Columns as defined</TableHead><TableHead>Keys and relationships</TableHead></TableRow></TableHeader><TableBody>{schema.map(([name, vintage, columns, keys]) => <TableRow key={name}><TableCell className="min-w-36 font-medium"><code>{name}</code><Badge className="ml-2" variant="outline">{vintage}</Badge></TableCell><TableCell className="min-w-[34rem] text-xs leading-5 text-muted-foreground">{columns}</TableCell><TableCell className="min-w-[25rem] text-xs leading-5 text-muted-foreground">{keys}</TableCell></TableRow>)}</TableBody></Table><p className="mt-4 text-sm text-muted-foreground"><strong>ER overview:</strong> users parent subscriptions, wallet ledger, reset tokens, notices (author/optional target), maintenance; subscriptions connect pricing plan/seat and own daily allocations; seats connect allocations/maintenance; staff users author closures.</p><p className="mt-2 rounded-md bg-muted p-3 text-xs text-muted-foreground">Implementation note: <code>specs.md</code> describes some legacy columns/types differently. This table follows actual <code>schema.sql</code> and migration: email is VARCHAR(255), seat field is seat_identifier, subscription payment_status is pending/completed, and migration adds credit_balance/deleted_at/start_time/end_time/amount_paid.</p></CardContent></Card>
-
-        <Card><CardHeader><CardTitle>Complete API endpoint reference</CardTitle><CardDescription>The server API prefix is <code>/api</code>; each path below is shown in full.</CardDescription></CardHeader><CardContent><Table><TableHeader><TableRow><TableHead>Group</TableHead><TableHead>Method</TableHead><TableHead>Path</TableHead><TableHead>Allowed caller</TableHead><TableHead>Purpose / notable behavior</TableHead></TableRow></TableHeader><TableBody>{endpoints.map(([group, method, path, roles, behavior]) => <TableRow key={`${method}-${path}`}><TableCell className="whitespace-nowrap font-medium">{group}</TableCell><TableCell><Badge variant="outline">{method}</Badge></TableCell><TableCell className="min-w-64 font-mono text-xs">{path}</TableCell><TableCell className="min-w-40 text-xs">{roles}</TableCell><TableCell className="min-w-[28rem] text-xs leading-5 text-muted-foreground">{behavior}</TableCell></TableRow>)}</TableBody></Table><p className="mt-3 text-xs text-muted-foreground">Route mounting and auth requirements come from <code>src/index.ts</code> and <code>src/routes/*.ts</code>; endpoint list omits no registered application route.</p></CardContent></Card>
-
-        <Card><CardHeader><CardTitle>Booking collisions and row locks</CardTitle><CardDescription>One allocation row consumes a shift slot for a specific seat and day.</CardDescription></CardHeader><CardContent className="space-y-4 text-sm text-muted-foreground"><Table><TableHeader><TableRow><TableHead>Requested</TableHead><TableHead>Conflicts with</TableHead><TableHead>Compatible</TableHead></TableRow></TableHeader><TableBody><TableRow><TableCell>full</TableCell><TableCell>full, first_half, second_half</TableCell><TableCell>none</TableCell></TableRow><TableRow><TableCell>first_half</TableCell><TableCell>full, first_half</TableCell><TableCell>second_half</TableCell></TableRow><TableRow><TableCell>second_half</TableCell><TableCell>full, second_half</TableCell><TableCell>first_half</TableCell></TableRow></TableBody></Table><p><code>POST /bookings</code> validates the start date, operational seat, active pricing plan, and matching shift. The server rejects a closed start and calculates the end date using 1, 7, or 30 active days, skipping scheduled closures. It opens a transaction and uses <code>SELECT ... FOR UPDATE</code> on collision rows. If wallet use is requested, it locks the user row, deducts <code>min(plan.price, credit_balance)</code>, logs <code>booking_deduction</code>, saves reduced <code>amount_paid</code>, inserts the subscription and all daily allocations, and commits. Collisions on active dates and closed start dates return 409. Unique <code>(seat_id, allocation_date, shift)</code> index is a secondary database guard; app-level matrix handles full-vs-half conflicts.</p><p>Booking reads the plan and scheduled closures with shared locks and locks the selected seat and conflicting allocations in the same transaction. Staff closures created after booking still use the existing credit workflow.</p></CardContent></Card>
-
-        <Card><CardHeader><CardTitle>Closures, wallet ledger, and reassignment</CardTitle></CardHeader><CardContent className="space-y-4 text-sm text-muted-foreground"><section><h3 className="font-semibold text-foreground">Closure credits</h3><p className="mt-1">Staff POSTs a single <code>closure_date</code> or inclusive range. Range helper expands each date, rejects invalid, reversed, or over-366-day ranges, and script inserts only dates not already present. In the transaction, matching allocations are selected <code>FOR UPDATE</code>, each student balance and <code>closure_credit</code> ledger row is updated, then affected allocations are deleted. Formula uses current daily full-day price <code>R_daily</code>: full shift = <code>R_daily</code>; either half shift = <code>R_daily / 2</code>. Existing all-closed ranges return 200; new closures return 201. Daily-price lookup uses the pool separately from the transaction connection.</p></section><section><h3 className="font-semibold text-foreground">Wallet payout state</h3><p className="mt-1"><code>closure_credit</code> adds credit; optional booking application subtracts credit and records <code>booking_deduction</code>; student redemption subtracts requested amount and inserts <code>refund_payout/pending_payout</code>; staff completion records <code>completed</code>; rejection restores balance and records <code>rejected</code>. Student <code>/wallet/my</code> returns the complete ledger newest first.</p><p className="mt-1">Current code/schema mismatch to track: <code>updatePayoutStatus</code> writes <code>wallet_transactions.updated_at</code>, but the migration creates that table without an <code>updated_at</code> column. Payout status updates need that column added or the SQL changed before relying on this workflow on a fresh database. Also <code>redeem</code> issues <code>SELECT ... FOR UPDATE</code> before <code>beginTransaction()</code>, so its balance read is not protected for the duration of the subsequent write transaction.</p></section><section><h3 className="font-semibold text-foreground">Mid-subscription reassignment</h3><p className="mt-1"><code>POST /bookings/:id/reassign</code> locks a completed subscription whose end date is today/future, locks the destination seat and future allocations (<code>allocation_date &gt;= CURDATE()</code>), checks operational status and conflicts using the subscription shift matrix, updates allocation seat IDs and subscription seat ID, then commits. The entire operation rolls back on invalid seat/conflict.</p></section></CardContent></Card>
-      </div>}
-
-      {active === 'security' && <div className="space-y-6">
-        <Card><CardHeader><CardTitle>RBAC governance matrix</CardTitle><CardDescription>Frontend hides or redirects controls; route middleware and controller checks enforce permissions.</CardDescription></CardHeader><CardContent><Table><TableHeader><TableRow><TableHead>Capability</TableHead><TableHead>Student</TableHead><TableHead>Manager</TableHead><TableHead>Admin</TableHead></TableRow></TableHeader><TableBody>{permissions.map(([name, student, manager, admin]) => <TableRow key={name}><TableCell className="min-w-64">{name}</TableCell><TableCell>{student}</TableCell><TableCell>{manager}</TableCell><TableCell>{admin}</TableCell></TableRow>)}</TableBody></Table></CardContent></Card>
-
-        <Card><CardHeader><CardTitle>Authentication and protection rules</CardTitle></CardHeader><CardContent className="space-y-3 text-sm text-muted-foreground"><ul className="list-disc space-y-1 pl-5"><li>JWT is signed with <code>JWT_SECRET</code>; expiry uses <code>JWT_EXPIRES_IN</code> or defaults to 7 days. Passwords are bcrypt hashed with 12 rounds.</li><li><code>authenticate</code> requires a Bearer token, verifies JWT, then queries live <code>users.status</code>/<code>deleted_at</code>. A blacklisted or soft-deleted user receives 403; missing/invalid/expired user token receives 401. <code>authorizeRoles</code> returns 401 when no authenticated user and 403 for a disallowed role.</li><li>Live middleware blocks blacklisted/deleted users, but does not reject status <code>inactive</code>. Registration creates inactive students; login also rejects only blacklisted/deleted accounts.</li><li>Status changes prohibit manager/admin self-change with 400; soft-delete route prohibits self-delete with 400. Manager controller can only set student status to blacklisted; admin has wider status control.</li><li>Forgot-password avoids account enumeration with a generic 200. It replaces prior reset tokens with a 15-minute token in one transaction. Production sends the link by email through Resend. Development logs the link locally. Completing the reset updates the password and consumes the token together.</li><li>Backend CORS currently uses <code>Access-Control-Allow-Origin: *</code>; production deployment should replace development defaults with a restricted origin and secure environment configuration.</li></ul></CardContent></Card>
-
-        <Card><CardHeader><CardTitle>Smoke-test coverage and implementation caveats</CardTitle><CardDescription><code>backend/tests/smoke.ts</code> expects a running server and seeded MySQL database.</CardDescription></CardHeader><CardContent className="space-y-3 text-sm text-muted-foreground"><p>The integration test signs in as seeded admin (default <code>admin@library.com / Admin@123</code>, override with smoke env vars), creates a manager and students, finds future unallocated dates, checks manager/admin booking 403, closure credit/refusal, wallet deduction and transaction, conflicting/successful seat reassignment, seat toggles, maintenance lifecycle, global/tagged notice scope, password reset token expiry/single-use, and deletes generated rows in cleanup.</p><p>Observed items to align in a future hardening pass: legacy <code>specs1.md</code> says only one active booking and describes external payments/reminders, but booking uses per-date student shift rules and there are no external payment or reminder integrations; wallet payout timestamp mismatch and redeem lock ordering are noted above; no global Axios response interceptor clears sessions on later 401/403; maintenance creation verifies seat existence but not ownership by the reporter; notice API permits tagging any existing user although staff UI selects active students only; public pricing GET excludes inactive plans from the admin editor.</p></CardContent></Card>
-
-        <Card><CardHeader><CardTitle>Architectural prompt patterns and decisions</CardTitle><CardDescription>Reusable instructions captured from the project briefs and implementation constraints.</CardDescription></CardHeader><CardContent className="space-y-3 text-sm"><blockquote className="rounded-md border-l-2 border-primary bg-muted/50 p-3">“Read the product specification first. Inspect existing routes, schema and status before editing; preserve completed work and implement only gaps.”</blockquote><blockquote className="rounded-md border-l-2 border-primary bg-muted/50 p-3">“Keep SQL parameterized and use mysql2/promise transactions plus row locks for multi-row allocation, wallet, closure and reassignment updates. Enforce RBAC on the backend.”</blockquote><blockquote className="rounded-md border-l-2 border-primary bg-muted/50 p-3">“Use the shared Axios singleton and React Hook Form native rules with Shadcn fields. Keep role redirects clear, synchronize after mutations, and verify builds without adding Zod, resolvers, or an ORM.”</blockquote><p className="text-muted-foreground">These are engineering prompt templates and decisions, not a verbatim transcript of agent conversations.</p></CardContent></Card>
-      </div>}
-      </> : <UserGuides />}
+            <div
+              role="tabpanel"
+              id={`panel-${activeDocId}`}
+              aria-labelledby={`tab-${activeDocId}`}
+              className="min-w-0"
+            >
+              <EngineeringDocRenderer doc={activeDoc} />
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

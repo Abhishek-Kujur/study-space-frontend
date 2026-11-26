@@ -226,10 +226,10 @@ export default function HomePage() {
 								</div>
 								<div className='pt-2'>
 									<span className='text-2xl font-extrabold text-slate-900 dark:text-white'>
-										₹500 – ₹1,050
+										₹550 – ₹1,050
 									</span>
 									<span className='text-xs text-slate-500 block mt-0.5'>
-										Half Day ₹500 | Full Day ₹1,050
+										Half Day ₹550 | Full Day ₹1,050
 									</span>
 								</div>
 								<CardDescription>
@@ -241,8 +241,8 @@ export default function HomePage() {
 								<div className='flex items-center gap-2'>
 									<CheckCircle2 className='h-4 w-4 text-emerald-600 flex-shrink-0' />
 									<span>
-										Choose Half Day (8am-2pm / 2pm-8pm) or
-										Full Day
+										Choose Half Day (8am-2pm / 2pm-10pm) or
+										Full Day (8am-8pm)
 									</span>
 								</div>
 								<div className='flex items-center gap-2'>
