@@ -5,12 +5,12 @@ export const brdDoc: EngineeringDoc = {
   title: 'Business Requirements Document (BRD)',
   shortTitle: 'BRD',
   subtitle:
-    'Product scope, 20-cubicle spatial capacity model, RBAC governance, INR pricing tiers, closure-skipping schedule rules, student self-collision policy, and wallet refund operations.',
+    'Product scope, dynamic cubicle spatial capacity model, RBAC governance, INR pricing tiers, closure-skipping schedule rules, student self-collision policy, and wallet refund operations.',
   version: 'v3.0 (Production)',
   lastUpdated: 'Nov 2026',
   audience: 'Product, Operations, Engineering',
   metadata: [
-    { label: 'Facility Capacity', value: '20 Cubicles (`C1`–`C20`)' },
+    { label: 'Facility Capacity', value: 'Dynamic (`C1`–`C500`, Seeded `C1`–`C20`)' },
     { label: 'Operating Hours', value: '08:00 AM – 08:00 PM (Weekly 2nd Half to 10:00 PM)' },
     { label: 'Study Model', value: 'BYOM · Spatial Reservation' },
     { label: 'Renewal Policy', value: 'Manual Renewal', badge: { label: 'Shipped', tone: 'shipped' } },
@@ -26,7 +26,7 @@ export const brdDoc: EngineeringDoc = {
         {
           type: 'prose',
           paragraphs: [
-            '**StudySpace.lib** operates a quiet, Bring-Your-Own-Materials (**BYOM**) personal study facility with **20 standardized individual cubicles (`C1`–`C20`)**. Students reserve a physical cubicle for a chosen duration and daily shift window, while library staff manage facility closures, maintenance tickets, student moderation, and wallet payouts.',
+            '**StudySpace.lib** operates a quiet, Bring-Your-Own-Materials (**BYOM**) personal study facility with **standardized individual cubicles** (default seeded `C1`–`C20`, dynamically scalable by an Administrator between `1` and `500` cubicles). Students reserve a physical cubicle for a chosen duration and daily shift window, while library staff manage facility closures, maintenance tickets, student moderation, and wallet payouts.',
             'All subscriptions follow a **manual renewal** policy with zero silent auto-billing. Bookings record `payment_status = \'completed\'` directly on checkout (with optional wallet credit deduction); external card/UPI payment gateway webhooks are not integrated in this release.',
           ],
         },
@@ -69,6 +69,7 @@ export const brdDoc: EngineeringDoc = {
               { cells: ['Schedule library closures (triggers auto-credits)', 'No (`403`)', 'Yes', 'Yes'] },
               { cells: ['Approve (`completed`) or Reject (`rejected`) payouts', 'No (`403`)', 'Yes', 'Yes'] },
               { cells: ['Toggle seat `is_operational` & reassign bookings', 'No (`403`)', 'Yes', 'Yes'] },
+              { cells: ['Manage dynamic cubicle capacity (`1`–`500`)', 'No (`403`)', 'No (`403`)', 'Yes'] },
               { cells: ['Publish / delete global or student-tagged notices', 'No (`403`)', 'Yes', 'Yes'] },
               { cells: ['Resolve open maintenance requests', 'No (`403`)', 'Yes', 'Yes'] },
               { cells: ['Edit pricing plan rates & shift start/end times', 'No (`403`)', 'No (`403`)', 'Yes'] },

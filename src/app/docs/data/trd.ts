@@ -184,9 +184,58 @@ export const trdDoc: EngineeringDoc = {
             headers: ['Script', 'Command', 'Scope & Behavior'],
             rows: [
               { cells: [{ text: '`db:init`', mono: true }, { text: '`node scripts/db-init.js`', mono: true }, 'Applies baseline 5-table `schema.sql` and seeds default admin.'] },
-              { cells: [{ text: '`db:migrate`', mono: true }, { text: '`tsx src/scripts/migrate.ts`', mono: true }, 'Idempotently creates the 5 v2 tables and checks `information_schema.COLUMNS` to add missing columns (`credit_balance`, `deleted_at`, `start_time`, `end_time`, `amount_paid`).'] },
+              { cells: [{ text: '`db:migrate`', mono: true }, { text: '`tsx src/scripts/migrate.ts`', mono: true }, 'Idempotently creates the 5 v2 tables, checks `information_schema.COLUMNS` to add missing columns (`credit_balance`, `deleted_at`, `start_time`, `end_time`, `amount_paid`), and checks `information_schema.STATISTICS` to add the 5 composite & full-text scaling indexes.'] },
               { cells: [{ text: '`db:seed`', mono: true }, { text: '`tsx src/scripts/seed.ts`', mono: true }, 'Idempotently seeds admin (`admin@library.com`), cubicles `C1`–`C20`, and all 7 `pricing_plans` with `start_time`/`end_time`.'] },
               { cells: [{ text: '`db:seed-demo`', mono: true }, { text: '`tsx src/scripts/seed-demo.ts`', mono: true }, 'Development-only demo dataset script (never executed in production deploys).'] },
+            ],
+          },
+        },
+        {
+          type: 'table',
+          table: {
+            caption: 'Composite & Full-Text Scaling Indexes (`src/scripts/migrate.ts` via `information_schema.STATISTICS`)',
+            headers: ['Table', 'Index Name', 'Columns', 'Purpose'],
+            rows: [
+              {
+                cells: [
+                  { text: '`seat_allocations`', mono: true },
+                  { text: '`idx_allocations_date_seat_shift`', mono: true },
+                  { text: '`(allocation_date, seat_id, shift)`', mono: true },
+                  'Narrows date-first availability, closure cleanup, and `FOR UPDATE` collision scans.',
+                ],
+              },
+              {
+                cells: [
+                  { text: '`subscriptions`', mono: true },
+                  { text: '`idx_subscriptions_user_dates`', mono: true },
+                  { text: '`(user_id, start_date, end_date)`', mono: true },
+                  'Accelerates student subscription history and date-range lookups.',
+                ],
+              },
+              {
+                cells: [
+                  { text: '`subscriptions`', mono: true },
+                  { text: '`idx_subscriptions_created_at`', mono: true },
+                  { text: '`(created_at)`', mono: true },
+                  'Eliminates table scans and filesorts on newest-first paginated `GET /api/bookings`.',
+                ],
+              },
+              {
+                cells: [
+                  { text: '`users`', mono: true },
+                  { text: '`idx_users_role_deleted_created`', mono: true },
+                  { text: '`(role, deleted_at, created_at)`', mono: true },
+                  'Optimizes paginated Student/Staff directory filters sorted by `created_at`.',
+                ],
+              },
+              {
+                cells: [
+                  { text: '`users`', mono: true },
+                  { text: '`ft_users_name_email`', mono: true },
+                  { text: '`FULLTEXT (name, email)`', mono: true },
+                  'Accelerates student directory and notice recipient searches via `BOOLEAN MODE` prefix tokens (`+token*`).',
+                ],
+              },
             ],
           },
         },
@@ -266,13 +315,14 @@ export const trdDoc: EngineeringDoc = {
               table: {
                 headers: ['Method', 'Endpoint', 'Auth / Role', 'Behavior & Key Codes'],
                 rows: [
-                  { cells: [{ text: 'GET', mono: true }, { text: '`/api/users?role=&status=`', mono: true }, 'Manager, Admin', 'Lists non-deleted accounts; supports `role=student|manager|admin|staff` and `status` filters.'] },
+                  { cells: [{ text: 'GET', mono: true }, { text: '`/api/users?role=&status=&search=&page=&limit=`', mono: true }, 'Manager, Admin', 'Lists non-deleted accounts; filters `role`, `status`, and hybrid search (`MATCH(name, email) AGAINST (? IN BOOLEAN MODE)` with `+token*` + prefix `email LIKE` for `>=3`-char tokens, or prefix `LIKE` for 1–2 chars). Returns `{ data, pagination }` when `page` is provided, or `{ users }` when omitted.'] },
                   { cells: [{ text: 'GET', mono: true }, { text: '`/api/users/:id`', mono: true }, 'Manager, Admin', 'Returns user profile (`404` if soft-deleted or missing).'] },
                   { cells: [{ text: 'GET', mono: true }, { text: '`/api/users/:id/history`', mono: true }, 'Manager, Admin', 'Returns joined subscription, seat, and plan history (`bookings`).'] },
                   { cells: [{ text: 'PATCH', mono: true }, { text: '`/api/users/:id/status`', mono: true }, 'Manager, Admin', 'Admin: `active|inactive|blacklisted`; Manager: student `blacklisted` only (`403` otherwise); self returns `400`.'] },
                   { cells: [{ text: 'DELETE', mono: true }, { text: '`/api/users/:id`', mono: true }, 'Admin only', 'Sets `deleted_at = CURRENT_TIMESTAMP` (`400` on self-delete).'] },
-                  { cells: [{ text: 'GET', mono: true }, { text: '`/api/seats/availability`', mono: true }, 'Public', 'Accepts `start_date` + `pricing_plan_id` (closure-skipping schedule, `409` on closed start) or explicit `start_date`, `end_date`, `shift` for seat changes.'] },
-                  { cells: [{ text: 'GET', mono: true }, { text: '`/api/seats?date=&shift=`', mono: true }, 'Student, Mgr, Admin', 'Lists all 20 cubicles (`C1`–`C20`) with `is_operational` and occupancy allocations for the target date/shift.'] },
+                  { cells: [{ text: 'GET', mono: true }, { text: '`/api/seats/availability`', mono: true }, 'Public', 'Accepts `start_date` + `pricing_plan_id` (closure-skipping schedule, `409` on closed start) or explicit `start_date`, `end_date`, `shift` for seat changes; ordered numerically by cubicle number.'] },
+                  { cells: [{ text: 'GET', mono: true }, { text: '`/api/seats?date=&shift=`', mono: true }, 'Student, Mgr, Admin', 'Lists all cubicles sorted numerically (`CAST(SUBSTRING(seat_identifier, 2) AS UNSIGNED) ASC`) with `is_operational` and occupancy allocations for the target date/shift.'] },
+                  { cells: [{ text: 'POST', mono: true }, { text: '`/api/seats/capacity`', mono: true }, 'Admin only', 'Scales sequential cubicles `C1`–`CN` (`1`–`500`) inside an ACID transaction; scale-down stops with a `warning` at the first cubicle holding bookings or maintenance history.'] },
                   { cells: [{ text: 'PATCH', mono: true }, { text: '`/api/seats/:id/operational`', mono: true }, 'Manager, Admin', 'Updates `is_operational` boolean (`422` if non-boolean, `404` if missing).'] },
                   { cells: [{ text: 'GET', mono: true }, { text: '`/api/pricing-plans`', mono: true }, 'Public', 'Lists active pricing plans (`is_active = TRUE`) ordered by `price ASC`.'] },
                   { cells: [{ text: 'PATCH', mono: true }, { text: '`/api/pricing-plans/:id`', mono: true }, 'Admin only', 'Updates any supplied `name`, `price`, `start_time`, `end_time`, or `is_active`.'] },
@@ -292,7 +342,7 @@ export const trdDoc: EngineeringDoc = {
                 rows: [
                   { cells: [{ text: 'POST', mono: true }, { text: '`/api/bookings`', mono: true }, 'Student only', 'Server computes closure-skipping `end_date`; enforces student self-collision & cubicle lock (`409` on conflict/closed start); optional wallet offset (`201`).'] },
                   { cells: [{ text: 'GET', mono: true }, { text: '`/api/bookings/my`', mono: true }, 'Student only', 'Returns own subscriptions joined to seat & plan plus remaining `allocation_dates` (`>= UTC_DATE()`).'] },
-                  { cells: [{ text: 'GET', mono: true }, { text: '`/api/bookings`', mono: true }, 'Manager, Admin', 'Lists all subscriptions; optional filters `payment_status`, `shift`, `seat_id`, `user_id`.'] },
+                  { cells: [{ text: 'GET', mono: true }, { text: '`/api/bookings?page=&limit=&search=`', mono: true }, 'Manager, Admin', 'Lists subscriptions; supports `payment_status`, `shift`, `seat_id`, `user_id`, `search`, and optional `page`/`limit` (`{ data, pagination }` when `page` is supplied; `{ count, bookings }` when omitted).'] },
                   { cells: [{ text: 'POST', mono: true }, { text: '`/api/bookings/:id/change-seat`', mono: true }, 'Student (Owner)', 'ACID move of remaining `allocation_date >= CURDATE()` slots to a new operational, conflict-free seat (`200` / `409`).'] },
                   { cells: [{ text: 'POST', mono: true }, { text: '`/api/bookings/:id/reassign`', mono: true }, 'Manager, Admin', 'Staff ACID reassignment of future allocations (`allocation_date >= CURDATE()`) to a new seat (`200` / `409`).'] },
                   { cells: [{ text: 'GET', mono: true }, { text: '`/api/closures`', mono: true }, 'Student, Mgr, Admin', 'Lists scheduled closures newest `closure_date` first (`YYYY-MM-DD`).'] },

@@ -37,7 +37,7 @@ export const hldDoc: EngineeringDoc = {
                 cells: [
                   '1. Presentation Layer',
                   '`src/app/*`, `AuthContext.tsx`, `Navbar.tsx`, `ChangePasswordModal.tsx`',
-                  'App Router pages, RHF native validation, role-based UI routing (`/dashboard` vs `/admin`), live calendar & `C1`–`C20` grid state.',
+                  'App Router pages, RHF native validation, role-based UI routing (`/dashboard` vs `/admin`), paginated directory, async student search, and live dynamic cubicle grid with range pills.',
                 ],
               },
               {
@@ -89,7 +89,7 @@ export const hldDoc: EngineeringDoc = {
                 cells: [
                   '2. Inventory & Pricing Catalog',
                   '`seats`, `pricing_plans`',
-                  '20 standardized cubicles (`C1`–`C20`), operational maintenance toggles, and 7 active INR tiers (`₹180`–`₹3,500`, Weekly Half `₹550`; `08:00 AM – 08:00 PM` Full Day, Weekly 2nd Half to `10:00 PM`) with admin-editable prices and shift hours.',
+                  'Dynamically scalable cubicles (`1`–`500`, default seeded `C1`–`C20`), natural numeric ordering, operational maintenance toggles, and 7 active INR tiers (`₹180`–`₹3,500`, Weekly Half `₹550`; `08:00 AM – 08:00 PM` Full Day, Weekly 2nd Half to `10:00 PM`) with admin-editable capacity, prices, and shift hours.',
                 ],
               },
               {
@@ -182,8 +182,13 @@ export const hldDoc: EngineeringDoc = {
                 badge: { label: 'Shipped', tone: 'shipped' },
               },
               {
-                label: 'Idempotent Migrations',
-                text: 'Additive `CREATE TABLE IF NOT EXISTS` and `information_schema.COLUMNS` checks allow zero-downtime schema verification on deploys.',
+                label: 'Idempotent Migrations & Composite Indexing',
+                text: 'Additive `CREATE TABLE IF NOT EXISTS`, `information_schema.COLUMNS`, and `information_schema.STATISTICS` checks enable zero-downtime schema and composite-index verification on deploys.',
+                badge: { label: 'Shipped', tone: 'shipped' },
+              },
+              {
+                label: 'Server-Side Pagination & Large-Grid Ergonomics',
+                text: 'Paginated user/booking endpoints, async debounced student search (`limit=15`), and dynamic 50-cubicle range pills keep UI rendering fast as facilities grow.',
                 badge: { label: 'Shipped', tone: 'shipped' },
               },
             ],
@@ -193,20 +198,20 @@ export const hldDoc: EngineeringDoc = {
           type: 'table',
           table: {
             caption: 'Infrastructure Scaling Roadmap',
-            headers: ['Dimension', 'Early Launch Tier (Current)', 'Commercial Production Tier (Future)'],
+            headers: ['Dimension', 'Current Production Tier', 'Future Commercial Expansion'],
             rows: [
               {
                 cells: [
                   'Facility & Seat Scale',
-                  'Single branch, 20 cubicles (`C1`–`C20`), up to ~100–300 active students.',
-                  { text: 'Multi-branch `branches` scope, 100+ cubicles per site.', badge: { label: 'Planned', tone: 'planned' } },
+                  'Single branch, dynamic cubicle capacity (`1`–`500`, default `C1`–`C20`) with block filtering.',
+                  { text: 'Multi-branch `branches` scoping across independent study locations.', badge: { label: 'Planned', tone: 'planned' } },
                 ],
               },
               {
                 cells: [
                   'Database & Indexing',
-                  '10-connection pool, baseline PK/UQ indexes (`DB_SSL=true`).',
-                  { text: 'Composite InnoDB covering indexes + read replica for `/admin` analytics.', badge: { label: 'Proposed Optimization', tone: 'proposed' } },
+                  '10-connection pool, composite InnoDB scaling indexes (`idx_allocations_date_seat_shift`, `idx_subscriptions_user_dates`, `idx_users_role_deleted_created`), `DB_SSL=true`.',
+                  { text: 'Read replica routing for heavy reporting and analytics exports.', badge: { label: 'Proposed Optimization', tone: 'proposed' } },
                 ],
               },
               {
