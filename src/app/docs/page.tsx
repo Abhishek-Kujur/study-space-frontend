@@ -274,8 +274,12 @@ function UserGuides() {
                     were added.
                   </li>
                   <li>
-                    Use the live map for cubicles C1–C20: Available seats can be
-                    selected; Booked/Unavailable seats and Offline seats cannot.
+                    Use the live floor map: Available cubicles can be selected;
+                    Booked/Unavailable and Offline seats cannot. When facility
+                    capacity exceeds 30 cubicles, use the range filter pills
+                    (e.g., C1–C50) and the{' '}
+                    <strong className="text-foreground">Available Only</strong>{' '}
+                    toggle to narrow the grid quickly.
                   </li>
                   <li>
                     Select an available cubicle and click{' '}
@@ -404,13 +408,33 @@ function UserGuides() {
                 <strong className="text-foreground">
                   Seats &amp; maintenance
                 </strong>{' '}
-                tab, set a <strong className="text-foreground">Date</strong> and{' '}
-                <strong className="text-foreground">Shift</strong>, then use{' '}
-                <strong className="text-foreground">Search</strong> and{' '}
-                <strong className="text-foreground">Sort</strong> to inspect
-                cubicles. Occupied cubicles show student name, email, shift, and
-                full subscription dates. Use{' '}
-                <strong className="text-foreground">Set Active</strong> or{' '}
+                tab, set a <strong className="text-foreground">Date</strong> and
+                use <strong className="text-foreground">Search</strong>,{' '}
+                <strong className="text-foreground">Sort</strong>, and the{' '}
+                <strong className="text-foreground">
+                  Compact Grid / Table View
+                </strong>{' '}
+                toggle, then refine with{' '}
+                <strong className="text-foreground">Block Range</strong> pills
+                (when capacity exceeds 30 cubicles),{' '}
+                <strong className="text-foreground">Availability Status</strong>{' '}
+                pills (<code className="text-foreground">All</code>,{' '}
+                <code className="text-foreground">Available</code>,{' '}
+                <code className="text-foreground">Unbooked</code>,{' '}
+                <code className="text-foreground">Booked</code>,{' '}
+                <code className="text-foreground">Offline</code>), and{' '}
+                <strong className="text-foreground">Open Shift</strong> pills (
+                <code className="text-foreground">Any Shift</code>,{' '}
+                <code className="text-foreground">1st Half Free</code>,{' '}
+                <code className="text-foreground">2nd Half Free</code>,{' '}
+                <code className="text-foreground">Full Day Free</code>) with
+                live counts. Cubicles show{' '}
+                <code className="text-foreground">Unbooked</code>,{' '}
+                <code className="text-foreground">Half Open</code>,{' '}
+                <code className="text-foreground">Full</code>, or{' '}
+                <code className="text-foreground">Offline</code> badges plus
+                untruncated occupant names, shift badges, and date ranges. Use{' '}
+                <strong className="text-foreground">Set Online</strong> or{' '}
                 <strong className="text-foreground">Set Offline</strong> to
                 change a cubicle’s status. If a desk becomes unavailable during
                 a pass, use{' '}
@@ -447,12 +471,19 @@ function UserGuides() {
               </h3>
               <p className="mt-1 text-muted-foreground">
                 Use <strong className="text-foreground">Notices</strong> to
-                publish an announcement to all students or tag a student. In{' '}
-                <strong className="text-foreground">Directory</strong>, click a
-                student’s name to inspect registration details, wallet balance,
-                and subscription history. Managers can blacklist student
-                accounts when needed; removing a blacklist or changing staff
-                accounts is Administrator-only.
+                publish an announcement to all students or search and tag an
+                individual student by name or email. In{' '}
+                <strong className="text-foreground">Directory</strong> and all
+                operational tables, use search, status filters, page-size
+                selectors, and{' '}
+                <strong className="text-foreground">
+                  First / Previous / Next / Last
+                </strong>{' '}
+                or direct numeric page-jump controls to navigate records, and
+                click a student’s name to inspect registration details, wallet
+                balance, and subscription history. Managers can blacklist
+                student accounts when needed; removing a blacklist or changing
+                staff accounts is Administrator-only.
               </p>
             </div>
           </CardContent>
@@ -497,6 +528,13 @@ function UserGuides() {
                     Create manager account
                   </strong>{' '}
                   form in the Directory tab.
+                </li>
+                <li>
+                  In <strong className="text-foreground">Seats &amp; maintenance</strong>,
+                  use <strong className="text-foreground">Manage Cubicle Capacity</strong>{' '}
+                  to scale total cubicles (1–500). Decreasing capacity removes
+                  unused highest-numbered cubicles and stops with a warning if
+                  any cubicle holds existing bookings or maintenance history.
                 </li>
                 <li>
                   Open the <strong className="text-foreground">Pricing</strong>{' '}
@@ -568,7 +606,7 @@ export default function DocumentationPage() {
                 StudySpace.lib Docs · v1.0 → v3.0
               </Badge>
               <Badge variant="outline" className="text-xs">
-                20 Cubicles · Next.js + Express + MySQL 8
+                Scalable Cubicles · Next.js + Express + MySQL 8
               </Badge>
             </div>
             <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">

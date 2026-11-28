@@ -5,13 +5,13 @@ export const promptsHistoryDoc: EngineeringDoc = {
   title: 'Context & Prompts History',
   shortTitle: 'Context & Prompts',
   subtitle:
-    'Complete project context, strict zero-bloat engineering constraints, repository evolution from monorepo to decoupled cloud production, and all 18 verbatim build & refinement prompts.',
+    'Complete project context, strict zero-bloat engineering constraints, repository evolution from monorepo to decoupled cloud production, and all 21 build & refinement prompts.',
   version: 'v1.0 → v3.0',
   lastUpdated: 'Nov 2026',
   audience: 'Engineering & Product Stakeholders',
   metadata: [
     { label: 'Evolution', value: 'Monorepo -> 2-Repo Prod' },
-    { label: 'Verbatim Prompts', value: '18 Total (v1.0–v3.0 + Fixes)' },
+    { label: 'Build Phases', value: '21 Total (v1.0–v3.0 + UI Overhaul)' },
     { label: 'Schema Scale', value: '5 Tables (v1) -> 10 Tables (v2)' },
     { label: 'Core Rule', value: 'Zero Bloat · Raw SQL · Native RHF' },
   ],
@@ -569,7 +569,7 @@ Currently, Start Date uses a pill/oval trigger (rounded-full) displaying Novembe
               orderLabel: 'Fix 6',
               phase: 'Student Self-Collision & Amber Warning',
               title: 'Bug & UI Fix 6: Student Shift Collision Rules & Uncapped Daily Full-Day Overlap Warning',
-              summary: 'Prompt 18 of 18 · Enforces per-date student collision matrix in API + Booking Summary with uncapped Daily Full-Day amber extra-cost warning.',
+              summary: 'Prompt 18 of 19 · Enforces per-date student collision matrix in API + Booking Summary with uncapped Daily Full-Day amber extra-cost warning.',
               promptText: `Task — Implement Student Shift Collision Rules & Daily Full-Day Overlap Warning (study-space-backend & study-space-frontend):
 Read project spec files first and strictly follow all constraints (NO Zod, NO @hookform/resolvers, NO ORMs, use tsx and mysql2/promise).
 1. Backend (/study-space-backend — src/controllers/bookingController.ts & tests/smoke.ts): Inside POST /api/bookings transaction, lock existing active seat_allocations for req.user.id across allocationDates with FOR UPDATE:
@@ -585,6 +585,85 @@ Read project spec files first and strictly follow all constraints (NO Zod, NO @h
                 'Added uncapped Daily Full-Day single-half amber extra-cost warning in Booking Summary.',
               ],
               filesTouched: ['src/app/(dashboard)/dashboard/page.tsx', 'frontend-specs.md'],
+            },
+            {
+              id: 'prompt-19',
+              version: 'v3.0',
+              orderLabel: 'Phase 8',
+              phase: 'Scaling, Pagination & Dynamic Cubicle Capacity',
+              title: 'Phase 8: Composite Indexes, Server-Side Pagination, Async Search & Dynamic Cubicle Capacity',
+              summary: 'Prompt 19 of 19 · Adds composite MySQL indexes, paginated users/bookings APIs, numeric seat sorting, Admin capacity control (1–500), and large-grid filtering.',
+              promptText: `Task — Implement Application Scaling Upgrades, Admin Dynamic Cubicle Capacity Control & Architecture Documentation (study-space-backend & study-space-frontend):
+1. Backend (/study-space-backend):
+   - Add idempotent composite indexes in migrate.ts (idx_allocations_date_seat_shift, idx_subscriptions_user_dates, idx_users_role_deleted_created).
+   - Add server-side pagination, search, and status filtering on GET /api/users and GET /api/bookings while preserving backwards-compatible array payloads when page is omitted.
+   - Sort cubicles numerically on GET /api/seats and GET /api/seats/availability, and add Admin-only POST /api/seats/capacity (1–500) with ACID scale-up/scale-down protection for booked cubicles.
+2. Frontend (/study-space-frontend):
+   - Add paginated Students Directory (300ms debounced search, status filter, Previous/Next) and async debounced student search in Notices Publisher.
+   - Add Admin-only Manage Cubicle Capacity card and dynamic 50-cubicle range filter pills + Available Only filter when cubicles exceed 30.`,
+              decisions: [
+                'Verified composite indexes via information_schema.STATISTICS for safe repeatable migrations.',
+                'Preserved unpaginated response format when page is omitted and honored limit for async lookups.',
+                'Protected historical/active bookings and maintenance history during capacity scale-down.',
+              ],
+              filesTouched: [
+                'src/scripts/migrate.ts',
+                'src/controllers/usersController.ts',
+                'src/controllers/bookingController.ts',
+                'src/controllers/seatController.ts',
+                'src/routes/seats.ts',
+                'src/app/(dashboard)/admin/page.tsx',
+                'src/app/(dashboard)/dashboard/page.tsx',
+              ],
+            },
+            {
+              id: 'prompt-20',
+              version: 'fix',
+              orderLabel: 'Fix 7',
+              phase: 'UI Density, DataTable, Logout Hooks & Post-Booking Reset',
+              title: 'Bug & UI Fix 7: Reusable DataTable Framework, High-Density Cubicles, Logout Hook Fix & Post-Booking Reset',
+              summary: 'Prompt 20 of 20 · Fixes logout hook-order error, adds unified DataTable with sorting/pagination/sticky-scroll, compacts cubicle views, and prevents post-booking self-conflict flash.',
+              promptText: `Task — Frontend UI Density Overhaul, Reusable DataTable Framework, Logout Hook Fix & Post-Booking Seat Reset (study-space-frontend):
+1. Fix Logout Hook-Order Crash: Declare all React hooks unconditionally above early auth/loading returns in admin/page.tsx and dashboard/page.tsx.
+2. Build Unified DataTable (src/components/ui/data-table.tsx): Strongly-typed sortable/paginated table over Shadcn Table primitives with asc -> desc -> none sorting, 10/25/50/100 rows-per-page selector, client and manual server-side pagination, and sticky-header bounded scroll container.
+3. Apply DataTable & Compact Layouts: Standardize all Admin/Manager tables, Student Subscription History, and Wallet Ledger on DataTable; add bounded scroll to notices and cubicles; add Compact Grid / Table View toggle in Admin cubicles; compact Student cubicle tiles.
+4. Fix Post-Booking Self-Conflict Banner: Reset selectedSeatId to null on POST /api/bookings success and suppress false self-conflict alerts until the student selects new options.`,
+              decisions: [
+                'Added containerClassName to Shadcn Table so sticky headers operate inside a single unified X/Y scroll viewport.',
+                'Moved all useMemo/useState/useEffect hooks unconditionally above early returns to prevent logout hook-order errors.',
+                'Suppressed post-checkout self-conflict banner immediately after booking until subsequent user selection.',
+              ],
+              filesTouched: [
+                'src/components/ui/table.tsx',
+                'src/components/ui/data-table.tsx',
+                'src/app/(dashboard)/admin/page.tsx',
+                'src/app/(dashboard)/dashboard/page.tsx',
+                'frontend-specs.md',
+              ],
+            },
+            {
+              id: 'prompt-21',
+              version: 'fix',
+              orderLabel: 'Fix 8',
+              phase: 'DataTable Page-Jump Controls & Cubicle Operations Redesign',
+              title: 'Bug & UI Fix 8: DataTable First/Last/Page-Jump Controls & Cubicle Availability/Shift Filters',
+              summary: 'Prompt 21 of 21 · Adds First/Last and numeric page-jump navigation plus opaque sticky headers to DataTable, and redesigns Cubicle Operations with Availability Status, Open Shift filters, and 1/2/3-column non-truncated cards.',
+              promptText: `Task — Upgrade <DataTable /> With First/Last/Direct Page-Jump Controls & Redesign Cubicle Operations Filters/UI (study-space-frontend):
+1. Upgrade DataTable Pagination & Sticky Header (src/components/ui/data-table.tsx): Add First/Previous/Next/Last icon buttons, a synced direct "Go to page" numeric jump input clamped to [1, totalPages] on Enter or blur, and an opaque bg-card sticky TableHeader.
+2. Redesign Cubicle Operations Filters & Cards (src/app/(dashboard)/admin/page.tsx): Fetch shift=all per date so live filter counts remain complete; organize controls into a 2-row toolbar (Date, Search, Sort, Grid/Table toggle on Row 1; Block Range, Availability Status pills [All, Available, Unbooked, Booked, Offline], and Open Shift pills [Any Shift, 1st Half Free, 2nd Half Free, Full Day Free] on Row 2); render 1/2/3-column non-truncated cubicle cards with Unbooked/Half Open/Full/Offline badges, Set Online/Set Offline toggles, and full-width occupant rows.`,
+              decisions: [
+                'Synced pageJumpInput via useEffect whenever page or totalPages changes and clamped parsed integers in commitPageJump on Enter or blur.',
+                'Applied opaque bg-card and [&_th]:bg-card with bottom border shadow to TableHeader so scrolling rows never bleed through sticky column headers.',
+                'Kept all cubicle filter counts synchronized across Grid View and Table View by computing blockScopedSeats once and driving both views from visibleSeats.',
+              ],
+              filesTouched: [
+                'src/components/ui/data-table.tsx',
+                'src/app/(dashboard)/admin/page.tsx',
+                'frontend-specs.md',
+                'src/app/docs/page.tsx',
+                'src/app/docs/data/lld.ts',
+                'src/app/docs/data/promptsHistory.ts',
+              ],
             },
           ],
         },

@@ -63,7 +63,7 @@ study-space-frontend/
     │   ├── Navbar.tsx        # Role-aware nav + theme cycle + ChangePasswordModal
     │   ├── Footer.tsx
     │   ├── ChangePasswordModal.tsx # Portaled RHF password-change dialog
-    │   └── ui/               # badge, button, calendar, card, date-picker, form, input, label, popover, select, table
+    │   └── ui/               # badge, button, calendar, card, data-table, date-picker, form, input, label, popover, select, table
     └── app/
         ├── layout.tsx & globals.css (@plugin "tailwindcss-animate";)
         ├── page.tsx          # Public landing, pricing overview, /docs CTA
@@ -220,6 +220,14 @@ export async function calculateBookingSchedule(
                 label: 'Unified Date Controls (`src/components/ui/date-picker.tsx`)',
                 text: '`DatePicker` and `ReadOnlyDate` share `dateFieldClassName` (`h-10 rounded-lg border`), calendar icon, and `date-fns` `format(date, "MMM d, yyyy")` formatting. Closed dates from `GET /api/closures` receive red strikethrough modifiers and disabled status.',
               },
+              {
+                label: 'Reusable `DataTable<T>` Framework (`src/components/ui/data-table.tsx`)',
+                text: 'Built on Shadcn `Table` primitives with strongly-typed `DataTableColumn<T>` definitions, `asc` -> `desc` -> `none` header sorting, configurable page size (`10`/`25`/`50`/`100`), `First`/`Previous`/`Next`/`Last` navigation, a clamped direct `"Go to page"` numeric jump input (`Enter`/`onBlur`), both client-side and `manualPagination` server-side modes, and opaque sticky-header (`bg-card`) bounded scroll containers (`containerClassName` on `Table`).',
+              },
+              {
+                label: 'Cubicle Operations Filters, UI Density & Hook-Order Safety (`admin/page.tsx`, `dashboard/page.tsx`)',
+                text: 'Both workspaces declare all React hooks unconditionally before loading/auth returns so signing out to `/login` never triggers hook-order mismatches. Cubicle Operations fetches `shift: "all"` per date and provides a two-row toolbar with Date, Search, Sort, `Compact Grid` / `Table View` toggle, 50-cubicle block pills, live-count Availability Status (`All`, `Available`, `Unbooked`, `Booked`, `Offline`) and Open Shift (`Any Shift`, `1st Half Free`, `2nd Half Free`, `Full Day Free`) filters, and 1/2/3-column non-truncated cubicle cards (`Set Online`/`Set Offline`). Notices feeds scroll internally, and `POST /api/bookings` resets `selectedSeatId` while suppressing false post-checkout self-conflict banners.',
+              },
             ],
           },
         },
@@ -313,6 +321,22 @@ export async function calculateBookingSchedule(
   "allocations_removed": 14
 }
 
+// POST /api/seats/capacity -> Request & 200 OK
+// Request: { "target_count": 25 }
+{
+  "previous_count": 20,
+  "current_count": 25,
+  "added": 5,
+  "removed": 0,
+  "warning": null
+}
+
+// GET /api/users?role=student&page=1&limit=50&search=&status=active -> 200 OK
+{
+  "data": [{ "id": 18, "name": "Student Name", "email": "student@example.com", "role": "student", "status": "active", "credit_balance": "0.00" }],
+  "pagination": { "page": 1, "limit": 50, "total": 1, "totalPages": 1 }
+}
+
 // POST /api/auth/change-password -> Request & 200 OK
 // Request: { "currentPassword": "OldPassword123", "newPassword": "NewPassword456" }
 { "message": "Password changed successfully." }`,
@@ -365,37 +389,60 @@ export async function calculateBookingSchedule(
     },
     {
       id: 'proposed-indexing',
-      title: '7. Proposed Database Indexing Strategy & InnoDB Lock Granularity',
+      title: '7. Database Indexing Strategy & InnoDB Lock Granularity',
       summary:
-        'Composite index optimizations to eliminate table/gap lock widening under high-concurrency booking load.',
-      badge: { label: 'Proposed Optimization', tone: 'proposed' },
+        'Shipped composite scaling indexes in `migrate.ts` plus additional covering-index candidates for commercial-tier reporting.',
+      badge: { label: 'Shipped', tone: 'shipped' },
       blocks: [
         {
           type: 'callout',
           callout: {
-            variant: 'note',
-            title: 'Proposed Schema Enhancement — Not Yet Applied in `migrate.ts`',
-            badge: { label: 'Proposed Optimization', tone: 'proposed' },
-            body: 'The baseline schema already defines `uq_seat_date_shift(seat_id, allocation_date, shift)`, `idx_alloc_subscription_id`, `idx_alloc_date`, and `idx_sub_dates`. The additional composite indexes below are **proposed optimizations** for commercial-tier scaling to tighten InnoDB index-record locks.',
+            variant: 'info',
+            title: 'Shipped Composite & Full-Text Scaling Indexes (`src/scripts/migrate.ts`)',
+            badge: { label: 'Shipped', tone: 'shipped' },
+            body: 'Alongside the baseline `schema.sql` indexes (`uq_seat_date_shift(seat_id, allocation_date, shift)`, `idx_alloc_subscription_id`, `idx_alloc_date`, `idx_sub_dates`), `migrate.ts` now checks `information_schema.STATISTICS` and idempotently creates `idx_allocations_date_seat_shift`, `idx_subscriptions_user_dates`, `idx_subscriptions_created_at`, `idx_users_role_deleted_created`, and `FULLTEXT INDEX ft_users_name_email`.',
           },
         },
         {
           type: 'code',
           codeBlock: {
-            title: 'Proposed Composite InnoDB Index DDL',
+            title: 'Shipped Composite & Full-Text Scaling Index DDL (`migrate.ts`)',
+            language: 'sql',
+            badge: { label: 'Shipped', tone: 'shipped' },
+            code: `-- Narrow date-first availability, closure cleanup, and FOR UPDATE scans
+ALTER TABLE seat_allocations
+  ADD INDEX idx_allocations_date_seat_shift (allocation_date, seat_id, shift);
+
+-- Speed up student subscription date-range queries and paginated newest-first listings
+ALTER TABLE subscriptions
+  ADD INDEX idx_subscriptions_user_dates (user_id, start_date, end_date),
+  ADD INDEX idx_subscriptions_created_at (created_at);
+
+-- Accelerate paginated directory sorting and BOOLEAN MODE prefix/full-text searches
+ALTER TABLE users
+  ADD INDEX idx_users_role_deleted_created (role, deleted_at, created_at),
+  ADD FULLTEXT INDEX ft_users_name_email (name, email);`,
+          },
+        },
+        {
+          type: 'prose',
+          paragraphs: [
+            '**Hybrid Prefix & Full-Text User Search (`GET /api/users`):** When `search` is supplied, `listUsers` strips `BOOLEAN MODE` operators (`[+\\-><()~*"@]`) and extracts alphanumeric tokens of length `>= 3`. When valid tokens exist, it filters with `(MATCH(name, email) AGAINST (? IN BOOLEAN MODE) OR email LIKE ?)` using `+token*` prefix wildcards and `${trimmed}%`; for shorter 1–2 character terms, it falls back to prefix `(name LIKE ? OR email LIKE ?)` (`${trimmed}%`) so InnoDB avoids full-table leading-wildcard `%...%` scans.',
+          ],
+        },
+        {
+          type: 'code',
+          codeBlock: {
+            title: 'Additional Future Composite Index Candidates',
             language: 'sql',
             badge: { label: 'Proposed Optimization', tone: 'proposed' },
-            code: `-- Tighten seat-slot uniqueness and range scans on seat_allocations
--- Note: uq_seat_date_shift(seat_id, allocation_date, shift) already exists in schema.sql
+            code: `-- Tighten remaining-allocation seat swaps and wallet payout queue scans
 ALTER TABLE seat_allocations
-  ADD INDEX idx_seat_alloc_date_seat (allocation_date, seat_id, shift),
-  ADD INDEX idx_seat_alloc_sub_date  (subscription_id, allocation_date);
+  ADD INDEX idx_seat_alloc_sub_date (subscription_id, allocation_date);
 
--- Speed up student active/upcoming pass filtering and self-collision joins
 ALTER TABLE subscriptions
   ADD INDEX idx_sub_user_status_dates (user_id, payment_status, end_date, start_date);
 
--- Accelerate student wallet ledger sorting and staff pending-payout queue
 ALTER TABLE wallet_transactions
   ADD INDEX idx_wallet_user_created (user_id, created_at DESC),
   ADD INDEX idx_wallet_payout_queue (type, status, created_at ASC);`,
@@ -404,7 +451,7 @@ ALTER TABLE wallet_transactions
         {
           type: 'prose',
           paragraphs: [
-            '**Why Composite Indexes Matter for InnoDB Lock Granularity:** Under `REPEATABLE READ`, InnoDB locks *every index record it scans* during a `SELECT ... FOR UPDATE` query. When a query filters by `(subscription_id, allocation_date >= CURDATE())` or `(type, status, created_at)` without a matching composite prefix index, InnoDB may scan secondary single-column ranges and hold unnecessary next-key locks—blocking unrelated concurrent bookings or payout approvals. Adding `idx_seat_alloc_sub_date`, `idx_sub_user_status_dates`, and `idx_wallet_payout_queue` ensures InnoDB touches and locks only the exact target rows.',
+            '**Why Composite Indexes Matter for InnoDB Lock Granularity:** Under `REPEATABLE READ`, InnoDB locks *every index record it scans* during a `SELECT ... FOR UPDATE` query. When queries filter by date/cubicle/shift or paginated user roles without a matching composite prefix index, InnoDB may scan broader single-column ranges and hold unnecessary next-key locks—blocking unrelated concurrent bookings. Composite indexes ensure InnoDB touches and locks only the exact target rows.',
           ],
         },
       ],
