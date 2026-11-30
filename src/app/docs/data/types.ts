@@ -10,7 +10,7 @@ export type DiagramId =
   | 'seq-closure-refund'
   | 'seq-password-reset';
 
-export type DocTabId = 'brd' | 'trd' | 'hld' | 'lld' | 'prompts';
+export type DocTabId = 'brd' | 'trd' | 'hld' | 'lld' | 'testing' | 'prompts';
 
 export interface DocStatusBadge {
   label: string;

@@ -63,11 +63,27 @@ function StatusBadge({ badge }: { badge: DocStatusBadge }) {
 }
 
 /**
- * Lightweight inline formatter supporting `code` and **bold** spans without external libraries.
+ * Lightweight inline formatter supporting [label](url), bare URLs, `code`, and **bold** spans without external libraries.
  */
 function renderInlineText(text: string): React.ReactNode {
-  const tokens = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
+  const tokens = text.split(
+    /(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|`[^`]+`|https?:\/\/[^\s`)]+|\*\*[^*]+\*\*)/g
+  );
   return tokens.map((token, idx) => {
+    const mdLink = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(token);
+    if (mdLink) {
+      return (
+        <a
+          key={idx}
+          href={mdLink[2]}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-primary underline underline-offset-4 hover:text-primary/80"
+        >
+          {mdLink[1]}
+        </a>
+      );
+    }
     if (token.startsWith('`') && token.endsWith('`') && token.length >= 2) {
       return (
         <code
@@ -76,6 +92,19 @@ function renderInlineText(text: string): React.ReactNode {
         >
           {token.slice(1, -1)}
         </code>
+      );
+    }
+    if (/^https?:\/\/[^\s`)]+$/.test(token)) {
+      return (
+        <a
+          key={idx}
+          href={token}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-mono text-[0.9em] text-primary underline underline-offset-4 hover:text-primary/80"
+        >
+          {token}
+        </a>
       );
     }
     if (token.startsWith('**') && token.endsWith('**') && token.length >= 4) {

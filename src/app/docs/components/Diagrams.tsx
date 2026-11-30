@@ -446,7 +446,7 @@ function ErSchemaDiagram() {
             { name: 'shift (shift_type)', note: 'full|1st|2nd' },
             { name: 'price', note: 'INR' },
             { name: 'start_time', note: '08:00 AM+' },
-            { name: 'end_time', note: '08/10 PM' },
+            { name: 'end_time', note: '02/08 PM' },
           ]}
         />
 
@@ -777,8 +777,8 @@ function AppAuthFlowDiagram() {
           y={146}
           w={205}
           h={78}
-          title="/dashboard (Student)"
-          lines={['Bookings, C1-C20 map', 'Wallet, Notices, Tickets']}
+          title="/dashboard/* (Student)"
+          lines={['Passes, Book, Wallet', 'Pinned Notices, Report']}
           tone="emerald"
         />
         <FlowNode
@@ -786,8 +786,8 @@ function AppAuthFlowDiagram() {
           y={258}
           w={205}
           h={78}
-          title="/admin (Manager/Admin)"
-          lines={['Directory, Seats, Closures', 'Payouts, Notices, Pricing*']}
+          title="/admin/* (Manager/Admin)"
+          lines={['Students, Staff*, Cubicles', 'Maint, Closures, Payouts']}
           tone="emerald"
         />
 

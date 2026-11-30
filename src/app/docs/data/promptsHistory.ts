@@ -5,13 +5,13 @@ export const promptsHistoryDoc: EngineeringDoc = {
   title: 'Context & Prompts History',
   shortTitle: 'Context & Prompts',
   subtitle:
-    'Complete project context, strict zero-bloat engineering constraints, repository evolution from monorepo to decoupled cloud production, and all 21 build & refinement prompts.',
+    'Complete project context, strict zero-bloat engineering constraints, repository evolution from monorepo to decoupled cloud production, and all 24 build & refinement prompts.',
   version: 'v1.0 → v3.0',
   lastUpdated: 'Nov 2026',
   audience: 'Engineering & Product Stakeholders',
   metadata: [
     { label: 'Evolution', value: 'Monorepo -> 2-Repo Prod' },
-    { label: 'Build Phases', value: '21 Total (v1.0–v3.0 + UI Overhaul)' },
+    { label: 'Build Phases', value: '24 Total (v1.0–v3.0 + UI Overhaul)' },
     { label: 'Schema Scale', value: '5 Tables (v1) -> 10 Tables (v2)' },
     { label: 'Core Rule', value: 'Zero Bloat · Raw SQL · Native RHF' },
   ],
@@ -36,12 +36,12 @@ export const promptsHistoryDoc: EngineeringDoc = {
               type: 'table',
               table: {
                 caption:
-                  'Subscription Tiers (INR, manual renewal with planned 5-day expiry reminder). Weekly Second Half runs until 10:00 PM while Monthly Second Half runs until 08:00 PM.',
+                  'Subscription Tiers (INR, manual renewal with planned 5-day expiry reminder). Full Day runs 08:00 AM – 08:00 PM, First Half runs 08:00 AM – 02:00 PM, and Second Half runs 02:00 PM – 08:00 PM.',
                 headers: ['Tier', 'Duration', 'Shift', 'Price (INR)', 'Start Time', 'End Time'],
                 rows: [
                   { cells: ['Daily — Full Day', '1 Day', 'Full Day (`full`)', { text: '₹180.00', mono: true }, { text: '08:00 AM', mono: true }, { text: '08:00 PM', mono: true }] },
                   { cells: ['Weekly — First Half', '7 Days', 'First Half (`first_half`)', { text: '₹550.00', mono: true }, { text: '08:00 AM', mono: true }, { text: '02:00 PM', mono: true }] },
-                  { cells: ['Weekly — Second Half', '7 Days', 'Second Half (`second_half`)', { text: '₹550.00', mono: true }, { text: '02:00 PM', mono: true }, { text: '10:00 PM', mono: true }] },
+                  { cells: ['Weekly — Second Half', '7 Days', 'Second Half (`second_half`)', { text: '₹550.00', mono: true }, { text: '02:00 PM', mono: true }, { text: '08:00 PM', mono: true }] },
                   { cells: ['Weekly — Full Day', '7 Days', 'Full Day (`full`)', { text: '₹1,050.00', mono: true }, { text: '08:00 AM', mono: true }, { text: '08:00 PM', mono: true }] },
                   { cells: ['Monthly — First Half', '30 Days', 'First Half (`first_half`)', { text: '₹1,800.00', mono: true }, { text: '08:00 AM', mono: true }, { text: '02:00 PM', mono: true }] },
                   { cells: ['Monthly — Second Half', '30 Days', 'Second Half (`second_half`)', { text: '₹1,800.00', mono: true }, { text: '02:00 PM', mono: true }, { text: '08:00 PM', mono: true }] },
@@ -99,7 +99,7 @@ export const promptsHistoryDoc: EngineeringDoc = {
                   },
                   {
                     label: 'Production Topology (`v3.0`)',
-                    text: 'Two independent GitHub repositories (`study-space-frontend` deployed on **Vercel**, `study-space-backend` deployed on **Render Singapore**) coordinated locally under a parent workspace (`study-space/`) with domain specs (`frontend-specs.md` and `backend-specs.md`), backed by **Managed MySQL 8** (Singapore region, `DB_SSL=true`).',
+                    text: 'Two independent GitHub repositories ([study-space-frontend](https://github.com/Abhishek-Kujur/study-space-frontend) deployed on **Vercel**, [study-space-backend](https://github.com/Abhishek-Kujur/study-space-backend) deployed on **Render Singapore**) coordinated locally under a parent workspace (`study-space/`) with domain specs (`frontend-specs.md` and `backend-specs.md`), backed by **Managed MySQL 8** (Singapore region, `DB_SSL=true`).',
                   },
                   {
                     label: '10-Table MySQL Schema',
@@ -661,6 +661,83 @@ Read project spec files first and strictly follow all constraints (NO Zod, NO @h
                 'src/app/(dashboard)/admin/page.tsx',
                 'frontend-specs.md',
                 'src/app/docs/page.tsx',
+                'src/app/docs/data/lld.ts',
+                'src/app/docs/data/promptsHistory.ts',
+              ],
+            },
+            {
+              id: 'prompt-22',
+              version: 'v3.0',
+              orderLabel: 'Phase 9',
+              phase: 'Route Restructuring, Mobile UX & Production Hardening',
+              title: 'Phase 9: Nested Operations/Student Portals, Rate Limiting, InnoDB Indexes & Shift Standardization',
+              summary: 'Prompt 22 of 22 · Splits /admin (8 routes) and /dashboard (3 routes + pinned notices + Report Issue), adds mobile drawer + DataTable mobile cards, dynamic shift hours on / and Footer, and backend rate limiters + composite indexes.',
+              promptText: `Task — Portal Route Restructuring, Mobile Responsiveness, Global Shift Timing Standardization & Production Hardening (study-space-backend & study-space-frontend):
+1. Backend (study-space-backend): Standardize baseline shift hours across schema.sql and seed.ts (INSERT IGNORE only) + idempotent migrate.ts second_half end_time normalization; add zero-dependency sliding-window rateLimiter.ts on /api/auth/login (10/15m IP) and /api/auth/forgot-password (3/15m IP & email) returning 429 + Retry-After; create composite indexes idx_alloc_seat_date_shift, idx_alloc_sub_date, idx_sub_user_dates; add smoke test assertions.
+2. Frontend Nested Portals (study-space-frontend): Replace monolithic /admin and /dashboard pages with shared layouts, 8 dedicated /admin/* routes with sidebar count badges, and 3 dedicated /dashboard/* routes with pinned dismissible Notices banner + quick Report Issue modal.
+3. Mobile & Dynamic Shift Polish: Fetch live /api/pricing-plans on / and Footer.tsx; add mobile hamburger drawer in Navbar.tsx; support renderMobileCard stacked cards on DataTable; adapt C1–C20 grid (grid-cols-2 sm:grid-cols-4 md:grid-cols-5); audit all docs & diagrams for unified 08:00 AM–08:00 PM / 08:00 AM–02:00 PM / 02:00 PM–08:00 PM timings.`,
+              decisions: [
+                'Added renderMobileCard to DataTable so all desktop tables collapse into paginated, sortable mobile cards below md without duplicating pagination logic.',
+                'Protected public login and password recovery routes with a dependency-free sliding-window limiter using .unref() cleanup intervals.',
+                'Normalized legacy second_half end timings via migrate.ts and switched seed.ts to INSERT IGNORE so Admin pricing updates persist across redeploys.',
+              ],
+              filesTouched: [
+                'schema.sql',
+                'src/scripts/seed.ts',
+                'src/scripts/migrate.ts',
+                'src/middleware/rateLimiter.ts',
+                'tests/smoke.ts',
+                'src/lib/shiftHours.ts',
+                'src/components/Navbar.tsx',
+                'src/components/Footer.tsx',
+                'src/components/ui/data-table.tsx',
+                'src/app/(dashboard)/admin/*',
+                'src/app/(dashboard)/dashboard/*',
+              ],
+            },
+            {
+              id: 'prompt-23',
+              version: 'fix',
+              orderLabel: 'Fix 9',
+              phase: 'Student Floor Map Redesign & Two-Column Booking Layout',
+              title: 'Bug & UI Fix 9: Tactile Cubicle Cards, Client-Side Filter/Sort/Search Toolbar & Two-Column Layout',
+              summary: 'Prompt 23 of 23 · Upgrades /dashboard/book to a 12-column desktop rail keeping Booking Summary above the fold, preserves natural mobile reading order, and replaces mini-tiles with spacious cards + instant useMemo filtering.',
+              promptText: `Task — Redesign Student "Book a Cubicle" Floor Map & Scalable Two-Column Layout (study-space-frontend):
+1. Two-Column Desktop Layout + Natural Mobile Reading Order (src/app/(dashboard)/dashboard/book/page.tsx): Keep Plan & Timing + Booking Summary in the left rail (lg:col-span-5) and give Cubicle Floor Map the full right column (lg:col-span-7 lg:row-span-2), while stacking Plan -> Cubicle Map -> Summary on mobile (< lg) without duplicating form state.
+2. Larger Cubicle Cards, Filter/Sort/Search Toolbar & Tall Scrollable Floor Map: Replace 10-column mini-tiles with grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 tactile cards (min-h-[88px], Armchair/Check icon, status badge, selected ring); add client-side useMemo status pills (All, Available, Booked, Offline with counts), natural numeric Sort (Asc, Available First, Desc), quick cubicle ID search + Reset Filters empty state, and bounded max-h-[440px] lg:max-h-[520px] floor map viewport.`,
+              decisions: [
+                'Placed the 3 cards as direct children of a lg:grid-cols-12 lg:grid-rows-[auto_1fr] grid so desktop anchors Booking Summary under Plan & Timing while mobile naturally orders Plan -> Floor Map -> Summary.',
+                'Kept filtering, sorting, and searching purely client-side inside useMemo so status/sort/search switches cause zero redundant API calls.',
+              ],
+              filesTouched: [
+                'src/app/(dashboard)/dashboard/book/page.tsx',
+                'frontend-specs.md',
+                'src/app/docs/page.tsx',
+                'src/app/docs/data/lld.ts',
+                'src/app/docs/data/testing.ts',
+                'src/app/docs/data/promptsHistory.ts',
+              ],
+            },
+            {
+              id: 'prompt-24',
+              version: 'fix',
+              orderLabel: 'Fix 10',
+              phase: 'Horizontal Booking Step 1 & 8/4 Split Row 2',
+              title: 'Bug & UI Fix 10: Horizontal Plan/Timing Header (col-span-12) & 8/4 Floor Map + Sticky Summary Split',
+              summary: 'Prompt 24 of 24 · Restructures /dashboard/book to a col-span-12 horizontal Step 1 above an 8/4 Row 2 with sticky Booking Summary receipt inside the max-w-7xl dashboard shell.',
+              promptText: `Task — Update Student "Book a Cubicle" to Horizontal Step 1 (col-span-12) + 8 / 4 Split Row 2 (study-space-frontend):
+1. Ensure Generous Desktop Content Width (dashboard/layout.tsx): Ensure max-w-7xl outer shell with min-w-0 flex-1 beside the left navigation rail.
+2. Implement col-span-12 + lg:col-span-8 / lg:col-span-4 Grid (dashboard/book/page.tsx):
+   - Row 1 (lg:col-span-12): Horizontal 1. Choose Plan & Timing across 3 columns (Duration, Daily Time Shift, Side-by-side Reservation Dates) + horizontal footer bar (Use Wallet Credit on left, selected tier + Total Subscription Fee on right).
+   - Row 2, Left (lg:col-span-8): 2. Select an Available Cubicle with spacious tactile cards, client-side useMemo filters/sort/search, and bounded scroll viewport (max-h-[440px] lg:max-h-[500px]).
+   - Row 2, Right (lg:col-span-4 lg:sticky lg:top-20): Sticky Booking Summary receipt (Selected Cubicle, Duration, Time Shift, Dates, Base Fee, Wallet Deduction, Payable Total, and Confirm & Reserve Seat CTA).`,
+              decisions: [
+                'Placed Step 1 as lg:col-span-12 and Row 2 as lg:col-span-8 + lg:col-span-4 so desktop renders horizontal plan selection above a wide floor map + sticky receipt while mobile stacks naturally.',
+              ],
+              filesTouched: [
+                'src/app/(dashboard)/dashboard/layout.tsx',
+                'src/app/(dashboard)/dashboard/book/page.tsx',
+                'frontend-specs.md',
                 'src/app/docs/data/lld.ts',
                 'src/app/docs/data/promptsHistory.ts',
               ],

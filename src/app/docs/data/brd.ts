@@ -11,7 +11,7 @@ export const brdDoc: EngineeringDoc = {
   audience: 'Product, Operations, Engineering',
   metadata: [
     { label: 'Facility Capacity', value: 'Dynamic (`C1`–`C500`, Seeded `C1`–`C20`)' },
-    { label: 'Operating Hours', value: '08:00 AM – 08:00 PM (Weekly 2nd Half to 10:00 PM)' },
+    { label: 'Operating Hours', value: '08:00 AM – 08:00 PM (1st Half 08–02 · 2nd Half 02–08)' },
     { label: 'Study Model', value: 'BYOM · Spatial Reservation' },
     { label: 'Renewal Policy', value: 'Manual Renewal', badge: { label: 'Shipped', tone: 'shipped' } },
   ],
@@ -112,14 +112,14 @@ export const brdDoc: EngineeringDoc = {
             rows: [
               { cells: ['Daily — Full Day', '1 Day', 'Full Day (`full`)', { text: '₹180.00', mono: true }, { text: '08:00 AM', mono: true }, { text: '08:00 PM', mono: true }] },
               { cells: ['Weekly — First Half', '7 Days', 'First Half (`first_half`)', { text: '₹550.00', mono: true }, { text: '08:00 AM', mono: true }, { text: '02:00 PM', mono: true }] },
-              { cells: ['Weekly — Second Half', '7 Days', 'Second Half (`second_half`)', { text: '₹550.00', mono: true }, { text: '02:00 PM', mono: true }, { text: '10:00 PM', mono: true }] },
+              { cells: ['Weekly — Second Half', '7 Days', 'Second Half (`second_half`)', { text: '₹550.00', mono: true }, { text: '02:00 PM', mono: true }, { text: '08:00 PM', mono: true }] },
               { cells: ['Weekly — Full Day', '7 Days', 'Full Day (`full`)', { text: '₹1,050.00', mono: true }, { text: '08:00 AM', mono: true }, { text: '08:00 PM', mono: true }] },
               { cells: ['Monthly — First Half', '30 Days', 'First Half (`first_half`)', { text: '₹1,800.00', mono: true }, { text: '08:00 AM', mono: true }, { text: '02:00 PM', mono: true }] },
               { cells: ['Monthly — Second Half', '30 Days', 'Second Half (`second_half`)', { text: '₹1,800.00', mono: true }, { text: '02:00 PM', mono: true }, { text: '08:00 PM', mono: true }] },
               { cells: ['Monthly — Full Day', '30 Days', 'Full Day (`full`)', { text: '₹3,500.00', mono: true }, { text: '08:00 AM', mono: true }, { text: '08:00 PM', mono: true }] },
             ],
             caption:
-              'Daily duration is restricted to Full Day only. Note that Weekly — Second Half runs until 10:00 PM, while Monthly — Second Half runs until 08:00 PM. Administrators can update active plan prices and shift start/end times in `/admin`; `/dashboard` always reads authoritative `pricing_plans` rows.',
+              'Daily duration is restricted to Full Day only. Standard hours are 08:00 AM – 08:00 PM (Full Day), 08:00 AM – 02:00 PM (First Half), and 02:00 PM – 08:00 PM (Second Half). Administrators can update active plan prices and shift start/end times in `/admin/pricing`; the public site, footer, and `/dashboard/book` read authoritative `pricing_plans` rows.',
           },
         },
         {
@@ -127,7 +127,7 @@ export const brdDoc: EngineeringDoc = {
           callout: {
             variant: 'info',
             title: 'Dual-Occupancy Half-Shift Sharing',
-            body: 'On any open calendar date, a single cubicle (`C1`–`C20`) can be shared by **two different students**—one holding `first_half` (`08:00 AM – 02:00 PM`) and one holding `second_half` (`02:00 PM – 10:00 PM` Weekly; `02:00 PM – 08:00 PM` Monthly). A `full` day allocation (`08:00 AM – 08:00 PM`) blocks both half-shifts on that cubicle and date.',
+            body: 'On any open calendar date, a single cubicle (`C1`–`C20`) can be shared by **two different students**—one holding `first_half` (`08:00 AM – 02:00 PM`) and one holding `second_half` (`02:00 PM – 08:00 PM`). A `full` day allocation (`08:00 AM – 08:00 PM`) blocks both half-shifts on that cubicle and date.',
           },
         },
       ],

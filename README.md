@@ -1,3 +1,11 @@
+# StudySpace.lib — Frontend (`study-space-frontend`)
+
+Next.js App Router frontend for the StudySpace.lib personal study library reservation and operations portal.
+
+## Official Repositories
+- **Frontend Repository:** [https://github.com/Abhishek-Kujur/study-space-frontend](https://github.com/Abhishek-Kujur/study-space-frontend)
+- **Backend Repository:** [https://github.com/Abhishek-Kujur/study-space-backend](https://github.com/Abhishek-Kujur/study-space-backend)
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

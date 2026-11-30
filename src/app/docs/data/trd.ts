@@ -30,14 +30,14 @@ export const trdDoc: EngineeringDoc = {
             rows: [
               {
                 cells: [
-                  { text: '`study-space-frontend`', mono: true },
+                  { text: '[study-space-frontend](https://github.com/Abhishek-Kujur/study-space-frontend)', mono: false },
                   'Next.js 16 App Router, React 19, TypeScript 5, Tailwind CSS v4 (`@tailwindcss/postcss`), Shadcn UI (`base-luma` / mauve Preset `b6a2WHJ20`), `lucide-react`, `axios`, `react-hook-form`, `date-fns`, `react-day-picker`, `next-themes`, `react-hot-toast`',
                   '**NO Zod**, **NO `@hookform/resolvers`**, **NO** external diagram/state libraries; keep `@plugin "tailwindcss-animate";` intact in `globals.css`.',
                 ],
               },
               {
                 cells: [
-                  { text: '`study-space-backend`', mono: true },
+                  { text: '[study-space-backend](https://github.com/Abhishek-Kujur/study-space-backend)', mono: false },
                   'Node.js, Express 5, TypeScript (`tsx` runtime), `mysql2/promise`, `jsonwebtoken`, `bcrypt` (12 rounds), `dotenv`, native `fetch`',
                   '**NO ORMs** (no Prisma/TypeORM/Sequelize), **NO Zod**, **NO `resend` npm package**, **NO `ts-node-dev`** (`tsx` only).',
                 ],
@@ -169,7 +169,7 @@ export const trdDoc: EngineeringDoc = {
             rows: [
               { cells: ['Daily — Full Day', '1 Day', '`full`', { text: '₹180.00', mono: true }, { text: '08:00 AM', mono: true }, { text: '08:00 PM', mono: true }] },
               { cells: ['Weekly — First Half', '7 Days', '`first_half`', { text: '₹550.00', mono: true }, { text: '08:00 AM', mono: true }, { text: '02:00 PM', mono: true }] },
-              { cells: ['Weekly — Second Half', '7 Days', '`second_half`', { text: '₹550.00', mono: true }, { text: '02:00 PM', mono: true }, { text: '10:00 PM', mono: true }] },
+              { cells: ['Weekly — Second Half', '7 Days', '`second_half`', { text: '₹550.00', mono: true }, { text: '02:00 PM', mono: true }, { text: '08:00 PM', mono: true }] },
               { cells: ['Weekly — Full Day', '7 Days', '`full`', { text: '₹1,050.00', mono: true }, { text: '08:00 AM', mono: true }, { text: '08:00 PM', mono: true }] },
               { cells: ['Monthly — First Half', '30 Days', '`first_half`', { text: '₹1,800.00', mono: true }, { text: '08:00 AM', mono: true }, { text: '02:00 PM', mono: true }] },
               { cells: ['Monthly — Second Half', '30 Days', '`second_half`', { text: '₹1,800.00', mono: true }, { text: '02:00 PM', mono: true }, { text: '08:00 PM', mono: true }] },
@@ -183,9 +183,9 @@ export const trdDoc: EngineeringDoc = {
             caption: 'Backend Database Lifecycle Scripts (`study-space-backend/package.json`)',
             headers: ['Script', 'Command', 'Scope & Behavior'],
             rows: [
-              { cells: [{ text: '`db:init`', mono: true }, { text: '`node scripts/db-init.js`', mono: true }, 'Applies baseline 5-table `schema.sql` and seeds default admin.'] },
-              { cells: [{ text: '`db:migrate`', mono: true }, { text: '`tsx src/scripts/migrate.ts`', mono: true }, 'Idempotently creates the 5 v2 tables, checks `information_schema.COLUMNS` to add missing columns (`credit_balance`, `deleted_at`, `start_time`, `end_time`, `amount_paid`), and checks `information_schema.STATISTICS` to add the 5 composite & full-text scaling indexes.'] },
-              { cells: [{ text: '`db:seed`', mono: true }, { text: '`tsx src/scripts/seed.ts`', mono: true }, 'Idempotently seeds admin (`admin@library.com`), cubicles `C1`–`C20`, and all 7 `pricing_plans` with `start_time`/`end_time`.'] },
+              { cells: [{ text: '`db:init`', mono: true }, { text: '`node scripts/db-init.js`', mono: true }, 'Applies `schema.sql` (including `start_time`/`end_time` defaults and composite indexes) and seeds default admin.'] },
+              { cells: [{ text: '`db:migrate`', mono: true }, { text: '`tsx src/scripts/migrate.ts`', mono: true }, 'Idempotently creates the 5 v2 tables, adds missing columns, normalizes legacy `second_half` `end_time` (`22:00:00`/`10:00 PM` → `20:00:00`/`08:00 PM`), and checks `information_schema.STATISTICS` before creating composite & full-text indexes.'] },
+              { cells: [{ text: '`db:seed`', mono: true }, { text: '`tsx src/scripts/seed.ts`', mono: true }, 'Idempotently seeds admin (`admin@library.com`), cubicles `C1`–`C20`, and all 7 `pricing_plans` via `INSERT IGNORE` (preserving manual Admin price/shift edits).'] },
               { cells: [{ text: '`db:seed-demo`', mono: true }, { text: '`tsx src/scripts/seed-demo.ts`', mono: true }, 'Development-only demo dataset script (never executed in production deploys).'] },
             ],
           },
@@ -193,9 +193,25 @@ export const trdDoc: EngineeringDoc = {
         {
           type: 'table',
           table: {
-            caption: 'Composite & Full-Text Scaling Indexes (`src/scripts/migrate.ts` via `information_schema.STATISTICS`)',
+            caption: 'Composite & Full-Text Scaling Indexes (`schema.sql` & `src/scripts/migrate.ts` via `information_schema.STATISTICS`)',
             headers: ['Table', 'Index Name', 'Columns', 'Purpose'],
             rows: [
+              {
+                cells: [
+                  { text: '`seat_allocations`', mono: true },
+                  { text: '`idx_alloc_seat_date_shift`', mono: true },
+                  { text: '`(seat_id, allocation_date, shift)`', mono: true },
+                  'Optimizes seat-first collision checks and seat availability filters.',
+                ],
+              },
+              {
+                cells: [
+                  { text: '`seat_allocations`', mono: true },
+                  { text: '`idx_alloc_sub_date`', mono: true },
+                  { text: '`(subscription_id, allocation_date)`', mono: true },
+                  'Accelerates remaining-date seat swaps and subscription reassignments.',
+                ],
+              },
               {
                 cells: [
                   { text: '`seat_allocations`', mono: true },
@@ -207,7 +223,7 @@ export const trdDoc: EngineeringDoc = {
               {
                 cells: [
                   { text: '`subscriptions`', mono: true },
-                  { text: '`idx_subscriptions_user_dates`', mono: true },
+                  { text: '`idx_sub_user_dates` / `idx_subscriptions_user_dates`', mono: true },
                   { text: '`(user_id, start_date, end_date)`', mono: true },
                   'Accelerates student subscription history and date-range lookups.',
                 ],
@@ -295,10 +311,10 @@ export const trdDoc: EngineeringDoc = {
                 rows: [
                   { cells: [{ text: 'GET', mono: true }, { text: '`/api/health`', mono: true }, 'Public', 'Returns `200` `{ status: "ok", timestamp }` without requiring DB or JWT.'] },
                   { cells: [{ text: 'POST', mono: true }, { text: '`/api/auth/register`', mono: true }, 'Public', 'Creates `student` (`status = inactive`, bcrypt 12 rounds), returns JWT (`201`, `409` duplicate, `422` validation).'] },
-                  { cells: [{ text: 'POST', mono: true }, { text: '`/api/auth/login`', mono: true }, 'Public', 'Verifies bcrypt hash; blocks `blacklisted` (`403`) or `deleted_at IS NOT NULL` (`401`), returns JWT (`200`).'] },
+                  { cells: [{ text: 'POST', mono: true }, { text: '`/api/auth/login`', mono: true }, 'Public', 'Verifies bcrypt hash; rate-limited (`10` req / `15` min per IP -> `429` + `Retry-After`); blocks `blacklisted` (`403`) or `deleted_at IS NOT NULL` (`401`), returns JWT (`200`).'] },
                   { cells: [{ text: 'GET', mono: true }, { text: '`/api/auth/me`', mono: true }, 'Any authenticated', 'Returns current user profile including `credit_balance` after live status check (`200`).'] },
                   { cells: [{ text: 'POST', mono: true }, { text: '`/api/auth/register-manager`', mono: true }, 'Admin only', 'Provisions an `active` `manager` account (`201`, `409` duplicate).'] },
-                  { cells: [{ text: 'POST', mono: true }, { text: '`/api/auth/forgot-password`', mono: true }, 'Public', 'Issues 15-min token + async Resend email (prod) or console log (dev); always returns generic `200`.'] },
+                  { cells: [{ text: 'POST', mono: true }, { text: '`/api/auth/forgot-password`', mono: true }, 'Public', 'Rate-limited (`3` req / `15` min per IP & normalized email -> `429`); issues 15-min token + async Resend email (prod) or console log (dev); returns generic `200`.'] },
                   { cells: [{ text: 'POST', mono: true }, { text: '`/api/auth/reset-password`', mono: true }, 'Public', 'Consumes valid unexpired token, updates `password_hash`, deletes token in one transaction (`200` / `400`).'] },
                   { cells: [{ text: 'POST', mono: true }, { text: '`/api/auth/change-password`', mono: true }, 'Any authenticated', 'Verifies `currentPassword` (`401` on mismatch), enforces new != current (`422`), updates hash (`200`).'] },
                 ],
