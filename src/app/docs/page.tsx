@@ -8,6 +8,7 @@ import {
   Briefcase,
   Cpu,
   FileText,
+  FlaskConical,
   History,
   Layers,
   ListTree,
@@ -30,6 +31,7 @@ import { brdDoc } from './data/brd';
 import { trdDoc } from './data/trd';
 import { hldDoc } from './data/hld';
 import { lldDoc } from './data/lld';
+import { testingDoc } from './data/testing';
 import { promptsHistoryDoc } from './data/promptsHistory';
 import type { DocTabId, EngineeringDoc } from './data/types';
 
@@ -51,6 +53,7 @@ const ENGINEERING_DOCS: Record<DocTabId, EngineeringDoc> = {
   trd: trdDoc,
   hld: hldDoc,
   lld: lldDoc,
+  testing: testingDoc,
   prompts: promptsHistoryDoc,
 };
 
@@ -83,6 +86,12 @@ const ENGINEERING_TABS: Array<{
     label: 'Low-Level Architecture (LLD)',
     shortLabel: 'LLD',
     icon: Cpu,
+  },
+  {
+    id: 'testing',
+    label: 'Testing & QA',
+    shortLabel: 'Testing & QA',
+    icon: FlaskConical,
   },
   {
     id: 'prompts',
@@ -220,10 +229,14 @@ function UserGuides() {
               <CardTitle>Student Guide · Student Workspace</CardTitle>
               <CardDescription>
                 Open the Book / Dashboard link in the navigation bar or visit{' '}
-                <Link className="text-primary underline" href="/dashboard">
+                <Link className="text-primary underline" href="/dashboard/passes">
                   /dashboard
-                </Link>
-                .
+                </Link>{' '}
+                (with dedicated tabs for{' '}
+                <strong className="text-foreground">My Passes</strong>,{' '}
+                <strong className="text-foreground">Book a Cubicle</strong>, and{' '}
+                <strong className="text-foreground">Wallet &amp; Refunds</strong>
+                ).
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-6 text-sm md:grid-cols-2">
@@ -237,7 +250,7 @@ function UserGuides() {
                   </li>
                   <li>
                     Weekly plans are Half Day — ₹550 (First Half 08:00 AM –
-                    02:00 PM; Second Half 02:00 PM – 10:00 PM), or Full Day —
+                    02:00 PM; Second Half 02:00 PM – 08:00 PM), or Full Day —
                     ₹1,050 (08:00 AM – 08:00 PM).
                   </li>
                   <li>
@@ -275,11 +288,16 @@ function UserGuides() {
                   </li>
                   <li>
                     Use the live floor map: Available cubicles can be selected;
-                    Booked/Unavailable and Offline seats cannot. When facility
-                    capacity exceeds 30 cubicles, use the range filter pills
-                    (e.g., C1–C50) and the{' '}
-                    <strong className="text-foreground">Available Only</strong>{' '}
-                    toggle to narrow the grid quickly.
+                    Booked and Offline desks cannot. Filter instantly using the{' '}
+                    <strong className="text-foreground">All</strong>,{' '}
+                    <strong className="text-foreground">Available</strong>,{' '}
+                    <strong className="text-foreground">Booked</strong>, and{' '}
+                    <strong className="text-foreground">Offline</strong> pills,
+                    the <strong className="text-foreground">Sort</strong>{' '}
+                    selector (<code className="text-foreground">Cubicle ID (Asc/Desc)</code>{' '}
+                    or <code className="text-foreground">Available First</code>),
+                    or the quick cubicle ID search box (plus 50-cubicle block
+                    range pills when facility capacity exceeds 30 cubicles).
                   </li>
                   <li>
                     Select an available cubicle and click{' '}
@@ -372,14 +390,17 @@ function UserGuides() {
             </CardHeader>
             <CardContent className="space-y-2 text-sm leading-relaxed text-muted-foreground">
               <p>
-                Check the Library Notices card for announcements to everyone and
-                notices tagged specifically to you.
+                Urgent library announcements and notices addressed specifically
+                to you appear in the pinned banner at the top of your Student
+                Workspace (expandable or dismissible anytime).
               </p>
               <p>
-                On a current subscription, click{' '}
-                <strong className="text-foreground">Report Cubicle Issue</strong>
-                , describe the problem, and submit it for library staff to
-                review.
+                Click the quick{' '}
+                <strong className="text-foreground">Report Issue</strong> button
+                in the workspace header (or{' '}
+                <strong className="text-foreground">Report Cubicle Issue</strong>{' '}
+                on your active subscription), choose the cubicle, describe the
+                problem, and submit it for library staff to review.
               </p>
             </CardContent>
           </Card>
@@ -404,12 +425,10 @@ function UserGuides() {
                 Cubicles &amp; Maintenance
               </h3>
               <p className="mt-1 text-muted-foreground">
-                In the{' '}
-                <strong className="text-foreground">
-                  Seats &amp; maintenance
-                </strong>{' '}
-                tab, set a <strong className="text-foreground">Date</strong> and
-                use <strong className="text-foreground">Search</strong>,{' '}
+                In <strong className="text-foreground">Cubicles &amp; Operations</strong>{' '}
+                (<code className="text-foreground">/admin/cubicles</code>), set a{' '}
+                <strong className="text-foreground">Date</strong> and use{' '}
+                <strong className="text-foreground">Search</strong>,{' '}
                 <strong className="text-foreground">Sort</strong>, and the{' '}
                 <strong className="text-foreground">
                   Compact Grid / Table View
@@ -436,15 +455,18 @@ function UserGuides() {
                 untruncated occupant names, shift badges, and date ranges. Use{' '}
                 <strong className="text-foreground">Set Online</strong> or{' '}
                 <strong className="text-foreground">Set Offline</strong> to
-                change a cubicle’s status. If a desk becomes unavailable during
-                a pass, use{' '}
+                change a cubicle’s status, or{' '}
                 <strong className="text-foreground">
                   Reassign a subscription
                 </strong>{' '}
-                to move its future allocations to an operational, conflict-free
-                cubicle. Review student reports in Maintenance requests and
-                click <strong className="text-foreground">Mark resolved</strong>{' '}
-                when fixed.
+                to move future allocations to an operational, conflict-free
+                cubicle. Open{' '}
+                <strong className="text-foreground">Maintenance Requests</strong>{' '}
+                (<code className="text-foreground">/admin/maintenance</code>,
+                showing an open-ticket badge in the sidebar) to review student
+                reports and click{' '}
+                <strong className="text-foreground">Mark resolved</strong> when
+                fixed.
               </p>
             </div>
             <div>
@@ -452,13 +474,13 @@ function UserGuides() {
                 Closures &amp; Payouts
               </h3>
               <p className="mt-1 text-muted-foreground">
-                In the{' '}
-                <strong className="text-foreground">
-                  Closures &amp; payouts
-                </strong>{' '}
-                tab, schedule closure dates. Affected allocations are removed
-                and students receive wallet credits automatically. Review
-                pending refund requests and choose{' '}
+                In <strong className="text-foreground">Library Closures</strong>{' '}
+                (<code className="text-foreground">/admin/closures</code>),
+                schedule closure dates—affected allocations are removed and
+                students receive wallet credits automatically. Open{' '}
+                <strong className="text-foreground">Refund Payouts</strong>{' '}
+                (<code className="text-foreground">/admin/payouts</code>,
+                with a pending-count badge in the sidebar) and choose{' '}
                 <strong className="text-foreground">Mark paid</strong> after
                 settling cash/UPI, or{' '}
                 <strong className="text-foreground">Reject</strong> to return
@@ -470,20 +492,22 @@ function UserGuides() {
                 Notices and student moderation
               </h3>
               <p className="mt-1 text-muted-foreground">
-                Use <strong className="text-foreground">Notices</strong> to
+                Use <strong className="text-foreground">Notices Publisher</strong>{' '}
+                (<code className="text-foreground">/admin/notices</code>) to
                 publish an announcement to all students or search and tag an
                 individual student by name or email. In{' '}
-                <strong className="text-foreground">Directory</strong> and all
-                operational tables, use search, status filters, page-size
+                <strong className="text-foreground">Students Directory</strong>{' '}
+                (<code className="text-foreground">/admin/students</code>) and
+                all operational tables, use search, status filters, page-size
                 selectors, and{' '}
                 <strong className="text-foreground">
                   First / Previous / Next / Last
                 </strong>{' '}
-                or direct numeric page-jump controls to navigate records, and
-                click a student’s name to inspect registration details, wallet
-                balance, and subscription history. Managers can blacklist
-                student accounts when needed; removing a blacklist or changing
-                staff accounts is Administrator-only.
+                or direct numeric page-jump controls (or stacked cards on phones)
+                to navigate records, and click a student’s name to inspect
+                registration details, wallet balance, and subscription history.
+                Managers can blacklist student accounts when needed; removing a
+                blacklist or changing staff accounts is Administrator-only.
               </p>
             </div>
           </CardContent>
@@ -503,14 +527,17 @@ function UserGuides() {
             <p className="text-muted-foreground">
               Use the same{' '}
               <strong className="text-foreground">
-                Seats &amp; maintenance
+                Cubicles &amp; Operations
               </strong>
               ,{' '}
               <strong className="text-foreground">
-                Closures &amp; payouts
+                Maintenance Requests
               </strong>
-              , and <strong className="text-foreground">Notices</strong>{' '}
-              workflows described in the Library Manager guide.
+              ,{' '}
+              <strong className="text-foreground">Library Closures</strong>,{' '}
+              <strong className="text-foreground">Refund Payouts</strong>, and{' '}
+              <strong className="text-foreground">Notices Publisher</strong>{' '}
+              routes described in the Library Manager guide.
             </p>
             <div>
               <h3 className="font-semibold text-foreground">
@@ -518,32 +545,34 @@ function UserGuides() {
               </h3>
               <ul className="mt-2 list-disc space-y-1.5 pl-5 text-muted-foreground">
                 <li>
-                  In <strong className="text-foreground">Directory</strong>,
-                  un-blacklist student or staff accounts and soft-delete student
-                  or staff accounts when appropriate.
+                  In <strong className="text-foreground">Students Directory</strong>{' '}
+                  and <strong className="text-foreground">Staff Directory</strong>,
+                  un-blacklist student or staff accounts and soft-delete accounts
+                  when appropriate.
                 </li>
                 <li>
-                  Provision a new Library Manager account using the{' '}
+                  Open <strong className="text-foreground">Staff Directory</strong>{' '}
+                  (<code className="text-foreground">/admin/staff</code>) to
+                  provision a new Library Manager account via{' '}
                   <strong className="text-foreground">
                     Create manager account
-                  </strong>{' '}
-                  form in the Directory tab.
+                  </strong>
+                  .
                 </li>
                 <li>
-                  In <strong className="text-foreground">Seats &amp; maintenance</strong>,
+                  In <strong className="text-foreground">Cubicles &amp; Operations</strong>{' '}
+                  (<code className="text-foreground">/admin/cubicles</code>),
                   use <strong className="text-foreground">Manage Cubicle Capacity</strong>{' '}
                   to scale total cubicles (1–500). Decreasing capacity removes
                   unused highest-numbered cubicles and stops with a warning if
                   any cubicle holds existing bookings or maintenance history.
                 </li>
                 <li>
-                  Open the <strong className="text-foreground">Pricing</strong>{' '}
-                  tab (shown only to Administrators) to update plan prices and
-                  shift start/end times. The panel is titled{' '}
-                  <strong className="text-foreground">
-                    Pricing plans &amp; shift timings
-                  </strong>
-                  .
+                  Open <strong className="text-foreground">Pricing &amp; Shifts</strong>{' '}
+                  (<code className="text-foreground">/admin/pricing</code>,
+                  shown only to Administrators) to update plan prices and
+                  shift start/end times reflected dynamically on the landing
+                  page, footer, and student booking screen.
                 </li>
               </ul>
             </div>
@@ -636,7 +665,7 @@ export default function DocumentationPage() {
           <div
             role="group"
             aria-label="Documentation mode"
-            className="inline-flex rounded-xl border border-border bg-muted/40 p-1"
+            className="inline-flex flex-wrap rounded-xl border border-border bg-muted/40 p-1"
           >
             <Button
               type="button"

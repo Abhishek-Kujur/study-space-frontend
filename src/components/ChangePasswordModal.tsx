@@ -23,7 +23,13 @@ type ChangePasswordValues = {
 	confirmPassword: string;
 };
 
-export function ChangePasswordModal() {
+export function ChangePasswordModal({
+	triggerClassName,
+	onOpenTrigger,
+}: {
+	triggerClassName?: string;
+	onOpenTrigger?: () => void;
+} = {}) {
 	const [passVisible, setPassVisible] = useState({
 		currPass: false,
 		newPass: false,
@@ -80,9 +86,6 @@ export function ChangePasswordModal() {
 	);
 
 	function handleOutsideClick(event: MouseEvent<HTMLDivElement>) {
-		console.log(event.target);
-		console.log(event.currentTarget);
-
 		if (event.target === event.currentTarget) {
 			setOpen(false);
 		}
@@ -94,21 +97,25 @@ export function ChangePasswordModal() {
 				type='button'
 				variant='ghost'
 				size='sm'
-				onClick={() => setOpen(true)}
+				className={triggerClassName}
+				onClick={() => {
+					onOpenTrigger?.();
+					setOpen(true);
+				}}
 			>
 				Change password
 			</Button>
 			{open &&
 				createPortal(
 					<div
-						className='fixed inset-0 z-50 flex items-center justify-center  p-4 '
+						className='fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4'
 						onClick={handleOutsideClick}
 					>
 						<section
 							role='dialog'
 							aria-modal='true'
 							aria-labelledby='change-password-title'
-							className='w-full max-w-md rounded-xl border bg-background shadow-xl'
+							className='max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border bg-background shadow-xl'
 						>
 							<div className='border-b p-5'>
 								<h2

@@ -57,6 +57,7 @@ export interface DataTableProps<T> {
   onPageSizeChange?: (pageSize: number) => void;
   sortState?: DataTableSortState | null;
   onSortChange?: (nextSort: DataTableSortState | null) => void;
+  renderMobileCard?: (row: T, index: number) => React.ReactNode;
   className?: string;
 }
 
@@ -106,6 +107,7 @@ export function DataTable<T>({
   onPageSizeChange,
   sortState,
   onSortChange,
+  renderMobileCard,
   className,
 }: DataTableProps<T>) {
   const [internalPage, setInternalPage] = useState(1);
@@ -220,7 +222,31 @@ export function DataTable<T>({
 
   return (
     <div className={cn('space-y-3', className)}>
-      <div className='overflow-hidden rounded-lg border bg-card'>
+      {renderMobileCard && (
+        <div className='space-y-3 md:hidden'>
+          {loading ? (
+            <div className='rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground'>
+              {loadingText}
+            </div>
+          ) : visibleRows.length === 0 ? (
+            <div className='rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground'>
+              {emptyText}
+            </div>
+          ) : (
+            visibleRows.map((row, index) => (
+              <div key={getRowKey(row, index)}>
+                {renderMobileCard(row, index)}
+              </div>
+            ))
+          )}
+        </div>
+      )}
+      <div
+        className={cn(
+          'overflow-hidden rounded-lg border bg-card',
+          renderMobileCard && 'hidden md:block',
+        )}
+      >
         <Table containerClassName={cn('overflow-y-auto', maxHeightClassName)}>
           <TableHeader className='sticky top-0 z-20 border-b border-border bg-card shadow-[0_1px_0_0_var(--border)] [&_th]:bg-card'>
             <TableRow className='hover:bg-card'>
@@ -323,7 +349,7 @@ export function DataTable<T>({
             title='First page'
             disabled={loading || currentPage <= 1}
             onClick={() => handlePageSelect(1)}
-            className='gap-1 px-2'
+            className='min-h-9 gap-1 px-2.5'
           >
             <ChevronsLeft className='size-3.5' />
             <span className='hidden sm:inline'>First</span>
@@ -336,7 +362,7 @@ export function DataTable<T>({
             title='Previous page'
             disabled={loading || currentPage <= 1}
             onClick={() => handlePageSelect(currentPage - 1)}
-            className='gap-1 px-2'
+            className='min-h-9 gap-1 px-2.5'
           >
             <ChevronLeft className='size-3.5' />
             <span className='hidden sm:inline'>Previous</span>
@@ -359,7 +385,7 @@ export function DataTable<T>({
                 }
               }}
               onBlur={commitPageJump}
-              className='h-8 w-16 rounded-md border border-input bg-background px-2 text-center text-xs text-foreground tabular-nums'
+              className='h-9 w-16 rounded-md border border-input bg-background px-2 text-center text-xs text-foreground tabular-nums'
             />
             <span>of {totalPages}</span>
           </div>
@@ -372,7 +398,7 @@ export function DataTable<T>({
             title='Next page'
             disabled={loading || currentPage >= totalPages}
             onClick={() => handlePageSelect(currentPage + 1)}
-            className='gap-1 px-2'
+            className='min-h-9 gap-1 px-2.5'
           >
             <span className='hidden sm:inline'>Next</span>
             <ChevronRight className='size-3.5' />
@@ -385,7 +411,7 @@ export function DataTable<T>({
             title='Last page'
             disabled={loading || currentPage >= totalPages}
             onClick={() => handlePageSelect(totalPages)}
-            className='gap-1 px-2'
+            className='min-h-9 gap-1 px-2.5'
           >
             <span className='hidden sm:inline'>Last</span>
             <ChevronsRight className='size-3.5' />

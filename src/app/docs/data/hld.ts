@@ -24,6 +24,14 @@ export const hldDoc: EngineeringDoc = {
       badge: { label: 'Shipped', tone: 'shipped' },
       blocks: [
         {
+          type: 'callout',
+          callout: {
+            variant: 'info',
+            title: 'Official GitHub Repositories',
+            body: 'Frontend (Vercel): [study-space-frontend](https://github.com/Abhishek-Kujur/study-space-frontend) · Backend (Render Singapore): [study-space-backend](https://github.com/Abhishek-Kujur/study-space-backend)',
+          },
+        },
+        {
           type: 'diagram',
           diagramId: 'cloud-topology',
         },
@@ -36,15 +44,15 @@ export const hldDoc: EngineeringDoc = {
               {
                 cells: [
                   '1. Presentation Layer',
-                  '`src/app/*`, `AuthContext.tsx`, `Navbar.tsx`, `ChangePasswordModal.tsx`',
-                  'App Router pages, RHF native validation, role-based UI routing (`/dashboard` vs `/admin`), paginated directory, async student search, and live dynamic cubicle grid with range pills.',
+                  '`src/app/*`, `AuthContext.tsx`, `Navbar.tsx`, `Footer.tsx`, `src/lib/shiftHours.ts`',
+                  'Nested App Router portals (`/dashboard/*` passes/book/wallet + `/admin/*` 8 operations routes), mobile slide-over drawers, `<DataTable />` mobile card views, dynamic shift hours on `/` & Footer, and RHF native validation.',
                 ],
               },
               {
                 cells: [
                   '2. API & Middleware Layer',
-                  '`src/index.ts`, `src/routes/*.ts`, `src/middleware/auth.ts`',
-                  'Native `CORS_ORIGIN` enforcement, request routing, Bearer JWT verification, live DB revocation checks, and role gates.',
+                  '`src/index.ts`, `src/routes/*.ts`, `src/middleware/auth.ts`, `src/middleware/rateLimiter.ts`',
+                  'Native `CORS_ORIGIN` enforcement, `trust proxy` resolution, sliding-window auth rate limiting (`429`), Bearer JWT verification, live DB revocation checks, and role gates.',
                 ],
               },
               {
@@ -89,7 +97,7 @@ export const hldDoc: EngineeringDoc = {
                 cells: [
                   '2. Inventory & Pricing Catalog',
                   '`seats`, `pricing_plans`',
-                  'Dynamically scalable cubicles (`1`–`500`, default seeded `C1`–`C20`), natural numeric ordering, operational maintenance toggles, and 7 active INR tiers (`₹180`–`₹3,500`, Weekly Half `₹550`; `08:00 AM – 08:00 PM` Full Day, Weekly 2nd Half to `10:00 PM`) with admin-editable capacity, prices, and shift hours.',
+                  'Dynamically scalable cubicles (`1`–`500`, default seeded `C1`–`C20`), natural numeric ordering, operational maintenance toggles, and 7 active INR tiers (`₹180`–`₹3,500`, Weekly Half `₹550`; `08:00 AM – 08:00 PM` Full Day, `08:00 AM – 02:00 PM` 1st Half, `02:00 PM – 08:00 PM` 2nd Half) with admin-editable capacity, prices, and shift hours.',
                 ],
               },
               {
