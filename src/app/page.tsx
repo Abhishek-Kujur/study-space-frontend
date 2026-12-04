@@ -24,6 +24,9 @@ import {
   CheckCircle2,
   Sparkles,
   ArrowRight,
+  ExternalLink,
+  FolderGit2,
+  GitBranch,
 } from 'lucide-react';
 
 export default function HomePage() {
@@ -342,24 +345,97 @@ export default function HomePage() {
 
         <section className="mx-auto max-w-5xl px-4 pb-14 sm:px-6 sm:pb-16">
           <Card className="border-indigo-200 bg-gradient-to-br from-indigo-50 to-white shadow-sm dark:border-indigo-900 dark:from-indigo-950/40 dark:to-slate-950">
-            <CardContent className="flex flex-col items-start justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
-              <div className="max-w-2xl space-y-2">
-                <Badge variant="secondary">Engineering handbook</Badge>
-                <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
-                  System Architecture &amp; Documentation
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  Explore how bookings, seat availability, wallet credits, staff
-                  operations, and access controls fit together.
-                </p>
+            <CardContent className="flex flex-col gap-6 p-6 sm:p-8">
+              <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+                <div className="max-w-2xl space-y-2">
+                  <Badge variant="secondary">Engineering handbook</Badge>
+                  <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
+                    System Architecture &amp; Documentation
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    Explore how bookings, seat availability, wallet credits, staff
+                    operations, and access controls fit together.
+                  </p>
+                </div>
+                <Link href="/docs" className="w-full sm:w-auto">
+                  <Button className="min-h-10 w-full gap-2 sm:w-auto">
+                    Explore system docs
+                    <BookOpen className="size-4" />
+                    <ArrowRight className="size-4" />
+                  </Button>
+                </Link>
               </div>
-              <Link href="/docs" className="w-full sm:w-auto">
-                <Button className="min-h-10 w-full gap-2 sm:w-auto">
-                  Explore system docs
-                  <BookOpen className="size-4" />
-                  <ArrowRight className="size-4" />
-                </Button>
-              </Link>
+
+              <div className="space-y-4 border-t border-indigo-200/70 pt-6 dark:border-indigo-900/70">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <FolderGit2 className="size-4 text-indigo-600 dark:text-indigo-400" />
+                    <h3 className="text-sm font-semibold tracking-tight sm:text-base">
+                      GitHub Repo
+                    </h3>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Official source repositories for the web app and REST API.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="flex flex-col justify-between gap-4 rounded-xl border border-indigo-200/80 bg-white/85 p-4 shadow-xs dark:border-indigo-900/80 dark:bg-slate-900/75">
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                          <GitBranch className="size-4 text-indigo-600 dark:text-indigo-400" />
+                          Frontend Repository
+                        </span>
+                        <Badge variant="outline" className="font-mono text-xs">
+                          study-space-frontend
+                        </Badge>
+                      </div>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        Next.js App Router, TypeScript, Tailwind CSS v4, Shadcn
+                        UI, Axios ApiClient (deployed on Vercel)
+                      </p>
+                    </div>
+                    <a
+                      href="https://github.com/Abhishek-Kujur/study-space-frontend"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-9 w-fit items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      View Frontend Repo
+                      <ExternalLink className="size-3.5" />
+                    </a>
+                  </div>
+
+                  <div className="flex flex-col justify-between gap-4 rounded-xl border border-indigo-200/80 bg-white/85 p-4 shadow-xs dark:border-indigo-900/80 dark:bg-slate-900/75">
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                          <GitBranch className="size-4 text-indigo-600 dark:text-indigo-400" />
+                          Backend Repository
+                        </span>
+                        <Badge variant="outline" className="font-mono text-xs">
+                          study-space-backend
+                        </Badge>
+                      </div>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        Node.js, Express, TypeScript (tsx), MySQL 8
+                        (mysql2/promise), JWT RBAC &amp; ACID transactions
+                        (deployed on Render)
+                      </p>
+                    </div>
+                    <a
+                      href="https://github.com/Abhishek-Kujur/study-space-backend"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-9 w-fit items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      View Backend Repo
+                      <ExternalLink className="size-3.5" />
+                    </a>
+                  </div>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </section>

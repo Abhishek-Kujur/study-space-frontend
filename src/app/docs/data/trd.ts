@@ -30,14 +30,14 @@ export const trdDoc: EngineeringDoc = {
             rows: [
               {
                 cells: [
-                  { text: '[study-space-frontend](https://github.com/Abhishek-Kujur/study-space-frontend)', mono: false },
+                  { text: '`study-space-frontend`', mono: true },
                   'Next.js 16 App Router, React 19, TypeScript 5, Tailwind CSS v4 (`@tailwindcss/postcss`), Shadcn UI (`base-luma` / mauve Preset `b6a2WHJ20`), `lucide-react`, `axios`, `react-hook-form`, `date-fns`, `react-day-picker`, `next-themes`, `react-hot-toast`',
                   '**NO Zod**, **NO `@hookform/resolvers`**, **NO** external diagram/state libraries; keep `@plugin "tailwindcss-animate";` intact in `globals.css`.',
                 ],
               },
               {
                 cells: [
-                  { text: '[study-space-backend](https://github.com/Abhishek-Kujur/study-space-backend)', mono: false },
+                  { text: '`study-space-backend`', mono: true },
                   'Node.js, Express 5, TypeScript (`tsx` runtime), `mysql2/promise`, `jsonwebtoken`, `bcrypt` (12 rounds), `dotenv`, native `fetch`',
                   '**NO ORMs** (no Prisma/TypeORM/Sequelize), **NO Zod**, **NO `resend` npm package**, **NO `ts-node-dev`** (`tsx` only).',
                 ],
