@@ -24,14 +24,6 @@ export const hldDoc: EngineeringDoc = {
       badge: { label: 'Shipped', tone: 'shipped' },
       blocks: [
         {
-          type: 'callout',
-          callout: {
-            variant: 'info',
-            title: 'Official GitHub Repositories',
-            body: 'Frontend (Vercel): [study-space-frontend](https://github.com/Abhishek-Kujur/study-space-frontend) · Backend (Render Singapore): [study-space-backend](https://github.com/Abhishek-Kujur/study-space-backend)',
-          },
-        },
-        {
           type: 'diagram',
           diagramId: 'cloud-topology',
         },

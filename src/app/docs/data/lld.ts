@@ -24,14 +24,6 @@ export const lldDoc: EngineeringDoc = {
       badge: { label: 'Shipped', tone: 'shipped' },
       blocks: [
         {
-          type: 'callout',
-          callout: {
-            variant: 'info',
-            title: 'Codebase Blueprints (GitHub)',
-            body: 'Frontend Repository: https://github.com/Abhishek-Kujur/study-space-frontend · Backend Repository: https://github.com/Abhishek-Kujur/study-space-backend',
-          },
-        },
-        {
           type: 'code',
           codeBlock: {
             title: 'study-space-backend/ & study-space-frontend/ Directory Layout',

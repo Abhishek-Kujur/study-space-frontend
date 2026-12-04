@@ -99,7 +99,7 @@ export const promptsHistoryDoc: EngineeringDoc = {
                   },
                   {
                     label: 'Production Topology (`v3.0`)',
-                    text: 'Two independent GitHub repositories ([study-space-frontend](https://github.com/Abhishek-Kujur/study-space-frontend) deployed on **Vercel**, [study-space-backend](https://github.com/Abhishek-Kujur/study-space-backend) deployed on **Render Singapore**) coordinated locally under a parent workspace (`study-space/`) with domain specs (`frontend-specs.md` and `backend-specs.md`), backed by **Managed MySQL 8** (Singapore region, `DB_SSL=true`).',
+                    text: 'Two independent GitHub repositories (`study-space-frontend` deployed on **Vercel**, `study-space-backend` deployed on **Render Singapore**) coordinated locally under a parent workspace (`study-space/`) with domain specs (`frontend-specs.md` and `backend-specs.md`), backed by **Managed MySQL 8** (Singapore region, `DB_SSL=true`).',
                   },
                   {
                     label: '10-Table MySQL Schema',
