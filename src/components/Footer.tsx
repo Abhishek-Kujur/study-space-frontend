@@ -89,15 +89,15 @@ export function Footer() {
 						</Link>
 						<Link
 							className='hover:text-foreground'
-							href='/docs'
-						>
-							Documentation
-						</Link>
-						<Link
-							className='hover:text-foreground'
 							href='/login'
 						>
 							Sign in
+						</Link>
+						<Link
+							className='hover:text-foreground'
+							href='/privacy'
+						>
+							Privacy notice
 						</Link>
 					</div>
 				</div>

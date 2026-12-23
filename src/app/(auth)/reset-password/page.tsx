@@ -117,33 +117,6 @@ function ResetPasswordForm() {
 								<FormItem>
 									<FormLabel>New password</FormLabel>
 									<FormControl className='relative'>
-										{visiblePass.newPass ? (
-											<EyeOff
-												onClick={() =>
-													setVisiblePass((prev) => {
-														return {
-															...prev,
-															newPass:
-																!prev.newPass,
-														};
-													})
-												}
-												className='absolute right-4 top-2.5 h-5 w-5'
-											/>
-										) : (
-											<Eye
-												onClick={() =>
-													setVisiblePass((prev) => {
-														return {
-															...prev,
-															newPass:
-																!prev.newPass,
-														};
-													})
-												}
-												className='absolute right-4 top-2.5 h-5 w-5'
-											/>
-										)}
 										<Input
 											type={
 												visiblePass.newPass
@@ -151,8 +124,30 @@ function ResetPasswordForm() {
 													: 'password'
 											}
 											autoComplete='new-password'
+											className='pr-10'
 											{...field}
 										/>
+										<button
+											type='button'
+											onClick={() =>
+												setVisiblePass((prev) => ({
+													...prev,
+													newPass: !prev.newPass,
+												}))
+											}
+											aria-label={
+												visiblePass.newPass
+													? 'Hide new password'
+													: 'Show new password'
+											}
+											className='absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-500 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-slate-400 dark:hover:text-slate-200'
+										>
+											{visiblePass.newPass ? (
+												<EyeOff className='h-4 w-4' aria-hidden='true' />
+											) : (
+												<Eye className='h-4 w-4' aria-hidden='true' />
+											)}
+										</button>
 									</FormControl>
 									<FormMessage />
 								</FormItem>
@@ -171,33 +166,6 @@ function ResetPasswordForm() {
 								<FormItem>
 									<FormLabel>Confirm new password</FormLabel>
 									<FormControl className='relative'>
-										{visiblePass.confirmPass ? (
-											<EyeOff
-												onClick={() =>
-													setVisiblePass((prev) => {
-														return {
-															...prev,
-															confirmPass:
-																!prev.confirmPass,
-														};
-													})
-												}
-												className='absolute right-4 top-2.5 h-5 w-5'
-											/>
-										) : (
-											<Eye
-												onClick={() =>
-													setVisiblePass((prev) => {
-														return {
-															...prev,
-															confirmPass:
-																!prev.confirmPass,
-														};
-													})
-												}
-												className='absolute right-4 top-2.5 h-5 w-5'
-											/>
-										)}
 										<Input
 											type={
 												visiblePass.confirmPass
@@ -205,8 +173,30 @@ function ResetPasswordForm() {
 													: 'password'
 											}
 											autoComplete='new-password'
+											className='pr-10'
 											{...field}
 										/>
+										<button
+											type='button'
+											onClick={() =>
+												setVisiblePass((prev) => ({
+													...prev,
+													confirmPass: !prev.confirmPass,
+												}))
+											}
+											aria-label={
+												visiblePass.confirmPass
+													? 'Hide confirm password'
+													: 'Show confirm password'
+											}
+											className='absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-500 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-slate-400 dark:hover:text-slate-200'
+										>
+											{visiblePass.confirmPass ? (
+												<EyeOff className='h-4 w-4' aria-hidden='true' />
+											) : (
+												<Eye className='h-4 w-4' aria-hidden='true' />
+											)}
+										</button>
 									</FormControl>
 									<FormMessage />
 								</FormItem>

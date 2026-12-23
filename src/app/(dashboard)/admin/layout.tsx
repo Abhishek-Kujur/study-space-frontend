@@ -87,11 +87,12 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace('/login');
+      const target = pathname ? `?redirect=${encodeURIComponent(pathname)}` : '';
+      router.replace(`/login${target}`);
     } else if (!loading && user?.role === 'student') {
       router.replace('/dashboard/passes');
     }
-  }, [loading, user, router]);
+  }, [loading, user, router, pathname]);
 
   useEffect(() => {
     setDrawerOpen(false);

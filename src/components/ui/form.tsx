@@ -103,22 +103,37 @@ const FormLabel = React.forwardRef<
 FormLabel.displayName = 'FormLabel';
 
 // ── FormControl ───────────────────────────────────────────────
+// WCAG 1.3.1: Forward id/aria-* onto the actual form control element
+// (even when paired with a sibling password-toggle <button> inside <FormControl>),
+// rather than leaving id={formItemId} on the wrapper <div>.
 const FormControl = React.forwardRef<
   React.ElementRef<'div'>,
   React.HTMLAttributes<HTMLDivElement>
->(({ ...props }, ref) => {
+>(({ children, ...props }, ref) => {
   const { error, formItemId, formDescriptionId, formMessageId } = useFormField();
+  const describedBy = !error ? `${formDescriptionId}` : `${formDescriptionId} ${formMessageId}`;
+
+  let attached = false;
+  const enhancedChildren = React.Children.map(children, (child) => {
+    if (attached || !React.isValidElement<Record<string, unknown>>(child)) {
+      return child;
+    }
+    const isToggleButton = child.type === 'button';
+    if (isToggleButton) {
+      return child;
+    }
+    attached = true;
+    return React.cloneElement(child, {
+      id: child.props.id ?? formItemId,
+      'aria-describedby': child.props['aria-describedby'] ?? describedBy,
+      'aria-invalid': child.props['aria-invalid'] ?? !!error,
+    });
+  });
 
   return (
-    <div
-      ref={ref}
-      id={formItemId}
-      aria-describedby={
-        !error ? `${formDescriptionId}` : `${formDescriptionId} ${formMessageId}`
-      }
-      aria-invalid={!!error}
-      {...props}
-    />
+    <div ref={ref} {...props}>
+      {enhancedChildren}
+    </div>
   );
 });
 FormControl.displayName = 'FormControl';

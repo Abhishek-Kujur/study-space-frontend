@@ -61,11 +61,12 @@ function StudentShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!authLoading && !user) {
-      router.replace('/login');
+      const target = pathname ? `?redirect=${encodeURIComponent(pathname)}` : '';
+      router.replace(`/login${target}`);
     } else if (user?.role === 'admin' || user?.role === 'manager') {
       router.replace('/admin/students');
     }
-  }, [user, authLoading, router]);
+  }, [user, authLoading, router, pathname]);
 
   if (
     authLoading ||

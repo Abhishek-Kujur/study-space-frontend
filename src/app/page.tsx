@@ -123,15 +123,6 @@ export default function HomePage() {
                 </>
               )}
             </div>
-            <div>
-              <Link
-                href="/docs"
-                className="inline-flex items-center gap-2 text-sm font-medium text-indigo-700 hover:underline dark:text-indigo-300"
-              >
-                <BookOpen className="h-4 w-4" /> System documentation
-              </Link>
-            </div>
-
             {/* Quick stats pills */}
             <div className="mx-auto grid max-w-3xl grid-cols-2 gap-3 pt-8 text-left sm:grid-cols-4 sm:gap-4 sm:pt-12">
               <div className="rounded-xl border bg-white p-4 shadow-sm dark:bg-slate-900">
@@ -152,10 +143,10 @@ export default function HomePage() {
               </div>
               <div className="rounded-xl border bg-white p-4 shadow-sm dark:bg-slate-900">
                 <div className="text-xl font-bold text-emerald-600 sm:text-2xl">
-                  Zero Overlaps
+                  Guaranteed Seat
                 </div>
                 <div className="text-xs font-medium text-slate-500">
-                  Atomic Conflict Prevention
+                  No double-bookings, ever
                 </div>
               </div>
               <div className="rounded-xl border bg-white p-4 shadow-sm dark:bg-slate-900">
@@ -348,91 +339,38 @@ export default function HomePage() {
             <CardContent className="flex flex-col gap-6 p-6 sm:p-8">
               <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
                 <div className="max-w-2xl space-y-2">
-                  <Badge variant="secondary">Engineering handbook</Badge>
+                  <Badge variant="secondary">Built for focused study</Badge>
                   <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
-                    System Architecture &amp; Documentation
+                    Ready to reserve your desk?
                   </h2>
                   <p className="text-sm text-muted-foreground">
-                    Explore how bookings, seat availability, wallet credits, staff
-                    operations, and access controls fit together.
+                    Pick your preferred shift, lock your cubicle in seconds, and
+                    get automatic wallet credits if the library closes.
                   </p>
                 </div>
-                <Link href="/docs" className="w-full sm:w-auto">
+                <Link href="/dashboard/book" className="w-full sm:w-auto">
                   <Button className="min-h-10 w-full gap-2 sm:w-auto">
-                    Explore system docs
-                    <BookOpen className="size-4" />
+                    Book a cubicle
                     <ArrowRight className="size-4" />
                   </Button>
                 </Link>
               </div>
 
               <div className="space-y-4 border-t border-indigo-200/70 pt-6 dark:border-indigo-900/70">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <FolderGit2 className="size-4 text-indigo-600 dark:text-indigo-400" />
-                    <h3 className="text-sm font-semibold tracking-tight sm:text-base">
-                      GitHub Repo
-                    </h3>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Official source repositories for the web app and REST API.
-                  </p>
-                </div>
-
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div className="flex flex-col justify-between gap-4 rounded-xl border border-indigo-200/80 bg-white/85 p-4 shadow-xs dark:border-indigo-900/80 dark:bg-slate-900/75">
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                          <GitBranch className="size-4 text-indigo-600 dark:text-indigo-400" />
-                          Frontend Repository
-                        </span>
-                        <Badge variant="outline" className="font-mono text-xs">
-                          study-space-frontend
-                        </Badge>
-                      </div>
-                      <p className="text-xs leading-relaxed text-muted-foreground">
-                        Next.js App Router, TypeScript, Tailwind CSS v4, Shadcn
-                        UI, Axios ApiClient (deployed on Vercel)
-                      </p>
-                    </div>
-                    <a
-                      href="https://github.com/Abhishek-Kujur/study-space-frontend"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-9 w-fit items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      View Frontend Repo
-                      <ExternalLink className="size-3.5" />
-                    </a>
+                  <div className="rounded-xl border border-indigo-200/80 bg-white/85 p-4 shadow-xs dark:border-indigo-900/80 dark:bg-slate-900/75">
+                    <h3 className="text-sm font-semibold">Flexible passes</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      Book a single full day, a 7-day target sprint, or a full
+                      month with half-day and full-day shift choices.
+                    </p>
                   </div>
-
-                  <div className="flex flex-col justify-between gap-4 rounded-xl border border-indigo-200/80 bg-white/85 p-4 shadow-xs dark:border-indigo-900/80 dark:bg-slate-900/75">
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                          <GitBranch className="size-4 text-indigo-600 dark:text-indigo-400" />
-                          Backend Repository
-                        </span>
-                        <Badge variant="outline" className="font-mono text-xs">
-                          study-space-backend
-                        </Badge>
-                      </div>
-                      <p className="text-xs leading-relaxed text-muted-foreground">
-                        Node.js, Express, TypeScript (tsx), MySQL 8
-                        (mysql2/promise), JWT RBAC &amp; ACID transactions
-                        (deployed on Render)
-                      </p>
-                    </div>
-                    <a
-                      href="https://github.com/Abhishek-Kujur/study-space-backend"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-9 w-fit items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      View Backend Repo
-                      <ExternalLink className="size-3.5" />
-                    </a>
+                  <div className="rounded-xl border border-indigo-200/80 bg-white/85 p-4 shadow-xs dark:border-indigo-900/80 dark:bg-slate-900/75">
+                    <h3 className="text-sm font-semibold">Fair closure credits</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      If the library closes on a booked day, your wallet is
+                      automatically credited for the missed session.
+                    </p>
                   </div>
                 </div>
               </div>

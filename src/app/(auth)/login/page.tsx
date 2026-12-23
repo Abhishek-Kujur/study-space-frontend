@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -31,9 +31,18 @@ interface LoginFormValues {
 	password: string;
 }
 
-export default function LoginPage() {
+function getSafeRedirect(raw: string | null): string | null {
+	if (!raw) return null;
+	// Only allow relative same-origin paths (blocks open redirects like //evil.com)
+	if (!raw.startsWith('/') || raw.startsWith('//')) return null;
+	return raw;
+}
+
+function LoginPageContent() {
 	const [passVisible, setPassVisible] = useState(false);
 	const router = useRouter();
+	const searchParams = useSearchParams();
+	const redirectParam = getSafeRedirect(searchParams.get('redirect'));
 	const { login } = useAuth();
 	const [apiError, setApiError] = useState<string | null>(null);
 
@@ -53,8 +62,10 @@ export default function LoginPage() {
 			const user = await login(values.email.trim(), values.password);
 			toast.success(`Welcome back, ${user.name}!`);
 
-			// Role-based redirect
-			if (user.role === 'admin' || user.role === 'manager') {
+			// UX2: Return user to requested protected path if safe, else role default
+			if (redirectParam) {
+				router.push(redirectParam);
+			} else if (user.role === 'admin' || user.role === 'manager') {
 				router.push('/admin');
 			} else {
 				router.push('/dashboard');
@@ -92,6 +103,15 @@ export default function LoginPage() {
 						Enter your email and password to access your study space
 						account
 					</CardDescription>
+					{redirectParam && (
+						<div
+							role='status'
+							className='mt-3 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-200'
+						>
+							Please sign in to continue to{' '}
+							<span className='font-medium'>{redirectParam}</span>.
+						</div>
+					)}
 				</CardHeader>
 
 				<Form {...form}>
@@ -146,38 +166,42 @@ export default function LoginPage() {
 												Forgot password?
 											</Link>
 										</div>
-										<FormControl className='relative'>
-											{passVisible ? (
-												<EyeOff
-													onClick={() =>
-														setPassVisible(
-															(prev) => !prev,
-														)
+										<div className='relative'>
+											<FormControl>
+												<Input
+													type={
+														passVisible
+															? 'text'
+															: 'password'
 													}
-													className='absolute right-4 top-2.5 h-5 w-5'
+													placeholder='••••••••'
+													autoComplete='current-password'
+													className='h-10 pr-10'
+													{...field}
 												/>
-											) : (
-												<Eye
-													onClick={() =>
-														setPassVisible(
-															(prev) => !prev,
-														)
-													}
-													className='absolute right-4 top-2.5 h-5 w-5'
-												/>
-											)}
-											<Input
-												type={
+											</FormControl>
+											<button
+												type='button'
+												aria-label={
 													passVisible
-														? 'text'
-														: 'password'
+														? 'Hide password'
+														: 'Show password'
 												}
-												placeholder='••••••••'
-												autoComplete='current-password'
-												className='h-10'
-												{...field}
-											/>
-										</FormControl>
+												aria-pressed={passVisible}
+												onClick={() =>
+													setPassVisible(
+														(prev) => !prev,
+													)
+												}
+												className='absolute right-2.5 top-2 rounded p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+											>
+												{passVisible ? (
+													<EyeOff className='h-4 w-4' />
+												) : (
+													<Eye className='h-4 w-4' />
+												)}
+											</button>
+										</div>
 										<FormMessage />
 									</FormItem>
 								)}
@@ -215,5 +239,13 @@ export default function LoginPage() {
 				</CardFooter>
 			</Card>
 		</div>
+	);
+}
+
+export default function LoginPage() {
+	return (
+		<Suspense fallback={null}>
+			<LoginPageContent />
+		</Suspense>
 	);
 }
