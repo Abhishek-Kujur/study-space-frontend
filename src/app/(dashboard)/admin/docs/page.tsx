@@ -625,7 +625,7 @@ export default function DocumentationPage() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 space-y-8 px-4 py-10 sm:px-6">
+    <div className="min-w-0 flex-1 space-y-8">
       {/* Hero Header */}
       <header className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
@@ -651,11 +651,11 @@ export default function DocumentationPage() {
 
           <div className="flex shrink-0 flex-wrap items-center gap-3">
             <Link
-              href="/"
+              href="/admin/students"
               className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
               <ArrowLeft className="size-3.5" />
-              Back to library home
+              Back to Operations
             </Link>
           </div>
         </div>
@@ -741,7 +741,7 @@ export default function DocumentationPage() {
           {/* Mobile Section Quick-Jump */}
           <nav
             aria-label="Jump to section"
-            className="rounded-xl border border-border bg-card p-3 lg:hidden"
+            className="rounded-xl border border-border bg-card p-3 xl:hidden"
           >
             <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               <ListTree className="size-3.5" /> On This Page
@@ -761,10 +761,10 @@ export default function DocumentationPage() {
           </nav>
 
           {/* Desktop 2-Column Layout with Sticky "On This Page" Nav */}
-          <div className="grid gap-8 lg:grid-cols-[240px_1fr] lg:items-start">
+          <div className="grid gap-8 xl:grid-cols-[220px_1fr] xl:items-start">
             <aside
               aria-label="On this page"
-              className="hidden lg:sticky lg:top-24 lg:block lg:self-start"
+              className="hidden xl:sticky xl:top-24 xl:block xl:self-start"
             >
               <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
                 <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -799,6 +799,6 @@ export default function DocumentationPage() {
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

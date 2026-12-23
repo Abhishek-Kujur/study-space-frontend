@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   Armchair,
   BadgeIndianRupee,
+  BookOpen,
   CalendarOff,
   Loader2,
   Megaphone,
@@ -68,6 +69,11 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     label: 'Pricing & Shifts',
     icon: Tags,
     adminOnly: true,
+  },
+  {
+    href: '/admin/docs',
+    label: 'Documentation',
+    icon: BookOpen,
   },
 ];
 
