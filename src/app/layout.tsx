@@ -16,8 +16,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-	title: 'Library Study Space Management',
-	description: 'Personal study space cubicle booking and management system',
+	title: {
+		default: 'StudySpace Library — Dedicated Study Cubicle Booking',
+		template: '%s | StudySpace Library',
+	},
+	description: 'Reserve quiet, dedicated study cubicles by day, week, or month.',
 };
 
 export default function RootLayout({

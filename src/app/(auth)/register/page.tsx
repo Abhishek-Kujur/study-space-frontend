@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { api } from '@/lib/api';
-import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -32,6 +31,7 @@ interface RegisterFormValues {
 	email: string;
 	password: string;
 	confirmPassword: string;
+	consentAccepted: boolean;
 }
 
 export default function RegisterPage() {
@@ -40,7 +40,6 @@ export default function RegisterPage() {
 		confirmPass: false,
 	});
 	const router = useRouter();
-	const { login } = useAuth();
 	const [apiError, setApiError] = useState<string | null>(null);
 
 	const form = useForm<RegisterFormValues>({
@@ -49,6 +48,7 @@ export default function RegisterPage() {
 			email: '',
 			password: '',
 			confirmPassword: '',
+			consentAccepted: false,
 		},
 	});
 
@@ -62,17 +62,18 @@ export default function RegisterPage() {
 	const onSubmit = async (values: RegisterFormValues) => {
 		setApiError(null);
 		try {
-			await api.post('/auth/register', {
+			const res = (await api.post('/auth/register', {
 				name: values.name.trim(),
 				email: values.email.trim().toLowerCase(),
 				password: values.password,
-			});
+				consent_accepted: values.consentAccepted,
+			})) as { data?: { message?: string } };
 
-			toast.success('Registration successful! Logging you in...');
-
-			// Automatically sign them in
-			await login(values.email.trim().toLowerCase(), values.password);
-			router.push('/dashboard');
+			const msg =
+				res?.data?.message ||
+				'If this email is eligible, your account has been created. Please sign in.';
+			toast.success(msg);
+			router.push('/login');
 		} catch (error: any) {
 			const msg =
 				error.response?.data?.message ||
@@ -189,48 +190,43 @@ export default function RegisterPage() {
 										<FormLabel>
 											Password (min 8 characters)
 										</FormLabel>
-										<FormControl className='relative'>
-											{passVisible.pass ? (
-												<EyeOff
-													onClick={() =>
-														setPassVisible(
-															(prev) => {
-																return {
-																	...prev,
-																	pass: !prev.pass,
-																};
-															},
-														)
+										<div className='relative'>
+											<FormControl>
+												<Input
+													type={
+														passVisible.pass
+															? 'text'
+															: 'password'
 													}
-													className='absolute right-4 top-2 h-5 w-5'
+													placeholder='••••••••'
+													autoComplete='new-password'
+													className='h-10 pr-10'
+													{...field}
 												/>
-											) : (
-												<Eye
-													onClick={() =>
-														setPassVisible(
-															(prev) => {
-																return {
-																	...prev,
-																	pass: !prev.pass,
-																};
-															},
-														)
-													}
-													className='absolute right-4 top-2 h-5 w-5'
-												/>
-											)}
-											<Input
-												type={
+											</FormControl>
+											<button
+												type='button'
+												aria-label={
 													passVisible.pass
-														? 'text'
-														: 'password'
+														? 'Hide password'
+														: 'Show password'
 												}
-												placeholder='••••••••'
-												autoComplete='new-password'
-												className='h-10'
-												{...field}
-											/>
-										</FormControl>
+												aria-pressed={passVisible.pass}
+												onClick={() =>
+													setPassVisible((prev) => ({
+														...prev,
+														pass: !prev.pass,
+													}))
+												}
+												className='absolute right-2.5 top-2 rounded p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+											>
+												{passVisible.pass ? (
+													<EyeOff className='h-4 w-4' />
+												) : (
+													<Eye className='h-4 w-4' />
+												)}
+											</button>
+										</div>
 										<FormMessage />
 									</FormItem>
 								)}
@@ -248,50 +244,94 @@ export default function RegisterPage() {
 								render={({ field }) => (
 									<FormItem>
 										<FormLabel>Confirm Password</FormLabel>
-										<FormControl className='relative'>
-											{passVisible.confirmPass ? (
-												<EyeOff
-													onClick={() =>
-														setPassVisible(
-															(prev) => {
-																return {
-																	...prev,
-																	confirmPass:
-																		!prev.confirmPass,
-																};
-															},
-														)
+										<div className='relative'>
+											<FormControl>
+												<Input
+													type={
+														passVisible.confirmPass
+															? 'text'
+															: 'password'
 													}
-													className='absolute right-4 top-2 h-5 w-5'
+													placeholder='••••••••'
+													autoComplete='new-password'
+													className='h-10 pr-10'
+													{...field}
 												/>
-											) : (
-												<Eye
-													onClick={() =>
-														setPassVisible(
-															(prev) => {
-																return {
-																	...prev,
-																	confirmPass:
-																		!prev.confirmPass,
-																};
-															},
-														)
-													}
-													className='absolute right-4 top-2 h-5 w-5'
-												/>
-											)}
-											<Input
-												type={
+											</FormControl>
+											<button
+												type='button'
+												aria-label={
 													passVisible.confirmPass
-														? 'text'
-														: 'password'
+														? 'Hide confirm password'
+														: 'Show confirm password'
 												}
-												placeholder='••••••••'
-												autoComplete='new-password'
-												className='h-10'
-												{...field}
-											/>
-										</FormControl>
+												aria-pressed={
+													passVisible.confirmPass
+												}
+												onClick={() =>
+													setPassVisible((prev) => ({
+														...prev,
+														confirmPass:
+															!prev.confirmPass,
+													}))
+												}
+												className='absolute right-2.5 top-2 rounded p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+											>
+												{passVisible.confirmPass ? (
+													<EyeOff className='h-4 w-4' />
+												) : (
+													<Eye className='h-4 w-4' />
+												)}
+											</button>
+										</div>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
+
+							<FormField
+								control={control}
+								name='consentAccepted'
+								rules={{
+									validate: (v) =>
+										v === true ||
+										'Please accept the privacy notice to continue.',
+								}}
+								render={({ field }) => (
+									<FormItem>
+										<div className='flex items-start gap-2.5'>
+											<FormControl>
+												<input
+													id='privacy-consent'
+													type='checkbox'
+													checked={field.value}
+													onChange={(e) =>
+														field.onChange(
+															e.target.checked,
+														)
+													}
+													className='mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500'
+												/>
+											</FormControl>
+											<label
+												htmlFor='privacy-consent'
+												className='text-xs leading-relaxed text-slate-600 dark:text-slate-400'
+											>
+												I consent to StudySpace Library
+												storing my name, email, and
+												booking history solely to manage
+												my study seat reservations,
+												under the{' '}
+												<Link
+													href='/privacy'
+													className='font-medium text-indigo-600 underline hover:text-indigo-700 dark:text-indigo-400'
+												>
+													DPDP Act 2023 privacy notice
+												</Link>
+												. You may export or erase your
+												account at any time.
+											</label>
+										</div>
 										<FormMessage />
 									</FormItem>
 								)}

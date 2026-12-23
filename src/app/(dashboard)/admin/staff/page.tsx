@@ -332,35 +332,13 @@ export default function AdminStaffPage() {
 													{name}
 												</FormLabel>
 												<FormControl className='relative'>
-													{name === 'password' &&
-														(passVisible ? (
-															<EyeOff
-																onClick={() =>
-																	setPassVisible(
-																		(
-																			prev,
-																		) =>
-																			!prev,
-																	)
-																}
-																className='absolute right-4 top-2.5 h-5 w-5'
-															/>
-														) : (
-															<Eye
-																onClick={() =>
-																	setPassVisible(
-																		(
-																			prev,
-																		) =>
-																			!prev,
-																	)
-																}
-																className='absolute right-4 top-2.5 h-5 w-5'
-															/>
-														))}
 													<Input
 														{...field}
-														className='min-h-10'
+														className={
+															name === 'password'
+																? 'min-h-10 pr-10'
+																: 'min-h-10'
+														}
 														type={
 															name === 'password'
 																? passVisible
@@ -372,6 +350,35 @@ export default function AdminStaffPage() {
 																	: 'text'
 														}
 													/>
+													{name === 'password' && (
+														<button
+															type='button'
+															onClick={() =>
+																setPassVisible(
+																	(prev) =>
+																		!prev,
+																)
+															}
+															aria-label={
+																passVisible
+																	? 'Hide password'
+																	: 'Show password'
+															}
+															className='absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-500 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-slate-400 dark:hover:text-slate-200'
+														>
+															{passVisible ? (
+																<EyeOff
+																	className='h-4 w-4'
+																	aria-hidden='true'
+																/>
+															) : (
+																<Eye
+																	className='h-4 w-4'
+																	aria-hidden='true'
+																/>
+															)}
+														</button>
+													)}
 												</FormControl>
 												<FormMessage />
 											</FormItem>

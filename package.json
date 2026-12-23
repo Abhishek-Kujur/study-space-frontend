@@ -23,7 +23,6 @@
     "react-dom": "19.3.0",
     "react-hook-form": "^7.92.0",
     "react-hot-toast": "^2.6.1",
-    "shadcn": "^4.23.0",
     "tailwindcss-animate": "^1.0.7"
   },
   "devDependencies": {
@@ -31,6 +30,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "shadcn": "^4.23.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

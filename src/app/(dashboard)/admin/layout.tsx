@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   Armchair,
   BadgeIndianRupee,
+  BookOpen,
   CalendarOff,
   Loader2,
   Megaphone,
@@ -69,6 +70,11 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     icon: Tags,
     adminOnly: true,
   },
+  {
+    href: '/admin/docs',
+    label: 'Documentation',
+    icon: BookOpen,
+  },
 ];
 
 function AdminShell({ children }: { children: React.ReactNode }) {
@@ -81,11 +87,12 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace('/login');
+      const target = pathname ? `?redirect=${encodeURIComponent(pathname)}` : '';
+      router.replace(`/login${target}`);
     } else if (!loading && user?.role === 'student') {
       router.replace('/dashboard/passes');
     }
-  }, [loading, user, router]);
+  }, [loading, user, router, pathname]);
 
   useEffect(() => {
     setDrawerOpen(false);

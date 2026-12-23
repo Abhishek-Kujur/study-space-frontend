@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import {
   BookOpen,
-  FileText,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -86,12 +85,6 @@ export function Navbar() {
               </Button>
             </Link>
           )}
-          <Link href="/docs">
-            <Button variant="ghost" size="sm" className="gap-1.5">
-              <FileText className="h-4 w-4" />
-              <span>Documentation</span>
-            </Button>
-          </Link>
 
           <Button
             type="button"
@@ -243,16 +236,6 @@ export function Navbar() {
                 </Button>
               </Link>
             )}
-
-            <Link href="/docs" onClick={() => setMobileMenuOpen(false)}>
-              <Button
-                variant="ghost"
-                className="min-h-10 w-full justify-start gap-2"
-              >
-                <FileText className="h-4 w-4" />
-                <span>Documentation</span>
-              </Button>
-            </Link>
 
             {user ? (
               <div className="mt-1 flex flex-col gap-2 border-t pt-3">
