@@ -8,7 +8,9 @@ import {
   Bell,
   ChevronDown,
   ChevronUp,
+  Clock,
   Loader2,
+  Shield,
   TicketCheck,
   WalletCards,
   Wrench,
@@ -42,6 +44,18 @@ const STUDENT_TABS = [
     label: 'Wallet & Refunds',
     shortLabel: 'Wallet',
     icon: WalletCards,
+  },
+  {
+    href: '/dashboard/attendance',
+    label: 'Attendance',
+    shortLabel: 'Attendance',
+    icon: Clock,
+  },
+  {
+    href: '/dashboard/privacy',
+    label: 'Privacy & Data',
+    shortLabel: 'Privacy',
+    icon: Shield,
   },
 ] as const;
 
@@ -218,10 +232,10 @@ function StudentShell({ children }: { children: React.ReactNode }) {
 
         {/* Mobile Tab Navigation + Desktop Sidebar Layout */}
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-          {/* Mobile Horizontal Navigation Pills */}
+          {/* Mobile Horizontally Scrollable Navigation Pills */}
           <nav
             aria-label="Student dashboard navigation"
-            className="grid grid-cols-3 gap-2 lg:hidden"
+            className="flex gap-2 overflow-x-auto pb-1 lg:hidden"
           >
             {STUDENT_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -231,14 +245,14 @@ function StudentShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={tab.href}
                   href={tab.href}
-                  className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-center text-xs font-medium transition-colors ${
+                  className={`flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-center text-xs font-medium whitespace-nowrap transition-colors ${
                     active
                       ? 'border-primary bg-primary text-primary-foreground shadow-xs'
                       : 'bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{tab.shortLabel}</span>
+                  <span>{tab.shortLabel}</span>
                 </Link>
               );
             })}
