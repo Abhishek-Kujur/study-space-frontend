@@ -8,6 +8,7 @@ import {
   ArrowRight,
   CalendarDays,
   Clock,
+  CreditCard,
   Loader2,
   Sparkles,
   Wrench,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '@/lib/api';
+import { paymentsApi } from '@/lib/endpoints';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -42,6 +44,7 @@ import {
 
 export default function StudentPassesPage() {
   const {
+    bookings,
     loadingBookings,
     currentSubscriptions,
     upcomingBookings,
@@ -50,6 +53,84 @@ export default function StudentPassesPage() {
     bumpAvailabilityRevision,
     openMaintenanceModal,
   } = useStudentPortal();
+
+  const [payingId, setPayingId] = useState<number | null>(null);
+  const pendingBookings = useMemo(
+    () => bookings.filter((b) => b.payment_status === 'pending'),
+    [bookings],
+  );
+
+  const loadRazorpayScript = (): Promise<boolean> =>
+    new Promise((resolve) => {
+      if (typeof window === 'undefined') return resolve(false);
+      if ((window as unknown as { Razorpay?: unknown }).Razorpay) {
+        return resolve(true);
+      }
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+
+  const handlePayNow = async (subscription: Subscription) => {
+    setPayingId(subscription.id);
+    try {
+      const order = await paymentsApi.createRazorpayOrder(subscription.id);
+      const loaded = await loadRazorpayScript();
+      if (!loaded) {
+        toast.error('Could not load Razorpay Checkout. Please try again.');
+        return;
+      }
+      const RazorpayCtor = (
+        window as unknown as {
+          Razorpay: new (opts: Record<string, unknown>) => { open: () => void };
+        }
+      ).Razorpay;
+      const rzp = new RazorpayCtor({
+        key: order.key_id,
+        amount: order.amount,
+        currency: order.currency,
+        order_id: order.order_id,
+        name: 'StudySpace Library',
+        description: `${subscription.plan_name} · Cubicle ${subscription.seat_identifier}`,
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          try {
+            await paymentsApi.verifyRazorpay({
+              subscription_id: subscription.id,
+              ...response,
+            });
+            toast.success('Payment verified! Your booking is now confirmed.');
+            bumpAvailabilityRevision();
+            await refreshUserData();
+          } catch (err: unknown) {
+            const msg =
+              (err as { response?: { data?: { error?: string } } }).response
+                ?.data?.error || 'Payment verification failed.';
+            toast.error(msg);
+          }
+        },
+      });
+      rzp.open();
+    } catch (error: unknown) {
+      const apiErr = error as {
+        response?: { data?: { error?: string; message?: string } };
+        message?: string;
+      };
+      toast.error(
+        apiErr.response?.data?.error ||
+          apiErr.response?.data?.message ||
+          apiErr.message ||
+          'Could not initiate payment.',
+      );
+    } finally {
+      setPayingId(null);
+    }
+  };
 
   const [seatChangeTarget, setSeatChangeTarget] =
     useState<Subscription | null>(null);
@@ -182,6 +263,84 @@ export default function StudentPassesPage() {
 
   return (
     <div className="space-y-6">
+      {/* Pending Bookings Awaiting Payment (S5) */}
+      {!loadingBookings && pendingBookings.length > 0 && (
+        <section
+          className="space-y-3"
+          aria-labelledby="pending-payments-title"
+        >
+          <div>
+            <h2
+              id="pending-payments-title"
+              className="text-lg font-bold text-amber-900 dark:text-amber-200"
+            >
+              Pending Bookings (Awaiting Payment)
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Complete payment online via Razorpay or pay cash/UPI at the desk to
+              confirm your seat.
+            </p>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {pendingBookings.map((booking) => (
+              <Card
+                key={booking.id}
+                className="border-amber-300 bg-amber-50/60 dark:border-amber-800 dark:bg-amber-950/30"
+              >
+                <CardHeader className="pb-2">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <CardTitle className="text-base">
+                        {booking.plan_name}
+                      </CardTitle>
+                      <CardDescription>
+                        Cubicle {booking.seat_identifier} ·{' '}
+                        {shiftLabel(booking.shift)}
+                      </CardDescription>
+                    </div>
+                    <Badge
+                      variant="outline"
+                      className="border-amber-400 bg-amber-100 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
+                    >
+                      Pending payment
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-1 text-sm">
+                  <p>
+                    {format(parseISO(booking.start_date), 'MMM d, yyyy')} –{' '}
+                    {format(parseISO(booking.end_date), 'MMM d, yyyy')}
+                  </p>
+                  <p className="font-semibold">
+                    Amount due: {formatINR(booking.amount_paid ?? booking.price)}
+                  </p>
+                </CardContent>
+                <CardFooter>
+                  <Button
+                    type="button"
+                    disabled={payingId === booking.id}
+                    onClick={() => void handlePayNow(booking)}
+                    className="min-h-10 w-full gap-2 bg-indigo-600 text-white hover:bg-indigo-700 sm:w-auto"
+                  >
+                    {payingId === booking.id ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>Starting checkout…</span>
+                      </>
+                    ) : (
+                      <>
+                        <CreditCard className="h-4 w-4" />
+                        <span>Pay Now (Razorpay)</span>
+                      </>
+                    )}
+                  </Button>
+                </CardFooter>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Current Active Subscription(s) */}
       {loadingBookings ? (
         <div className="flex items-center justify-center rounded-xl border bg-card p-8">

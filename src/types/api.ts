@@ -44,3 +44,49 @@ export interface RazorpayOrderDto {
   currency: string;
   key_id: string;
 }
+
+export interface AttendanceLogDto {
+  id: number;
+  user_id?: number;
+  user_name?: string;
+  seat_id: number;
+  subscription_id?: number;
+  check_in_at: string;
+  check_out_at: string | null;
+  method: 'student_self' | 'staff_desk';
+}
+
+export interface ReportsSummaryDto {
+  period: {
+    start_date: string;
+    end_date: string;
+    days: number;
+  };
+  revenue: {
+    total_revenue: number;
+    paid_bookings: number;
+    unique_students: number;
+  };
+  occupancy: {
+    operational_seats: number;
+    allocated_slots: number;
+    occupancy_percent: number;
+  };
+  payouts: {
+    pending_payout: number;
+    completed: number;
+    rejected: number;
+  };
+  attendance: {
+    total_check_ins: number;
+  };
+}
+
+export interface LibraryDto {
+  id: number;
+  name: string;
+  slug: string;
+  city: string | null;
+  is_active: boolean | number;
+  created_at?: string;
+}

@@ -6,8 +6,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   Armchair,
   BadgeIndianRupee,
+  BarChart3,
   BookOpen,
+  Building2,
   CalendarOff,
+  Clock,
+  CreditCard,
   Loader2,
   Megaphone,
   Menu,
@@ -58,10 +62,31 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     icon: CalendarOff,
   },
   {
+    href: '/admin/payments',
+    label: 'Pending Payments',
+    icon: CreditCard,
+  },
+  {
     href: '/admin/payouts',
     label: 'Refund Payouts',
     icon: BadgeIndianRupee,
     badgeKey: 'payouts',
+  },
+  {
+    href: '/admin/attendance',
+    label: 'Attendance Logs',
+    icon: Clock,
+  },
+  {
+    href: '/admin/reports',
+    label: 'Reports & Exports',
+    icon: BarChart3,
+  },
+  {
+    href: '/admin/libraries',
+    label: 'Libraries',
+    icon: Building2,
+    adminOnly: true,
   },
   { href: '/admin/notices', label: 'Notices Publisher', icon: Megaphone },
   {
